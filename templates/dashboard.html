@@ -1,34 +1,114 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icono, estado, cambiar_estado, vacio with context %}
 {% block title %}Inicio{% endblock %}
 {% block content %}
-<div class="card">
-  <h1>Buscar paciente</h1>
-  <form method="get" action="{{ url_for('pacientes.listar') }}" class="search-form">
-    <input type="text" name="q" placeholder="Nombre del paciente...">
-    <button type="submit">Buscar</button>
-    <a class="btn-link" href="{{ url_for('pacientes.nuevo') }}">+ Nuevo paciente</a>
-  </form>
+<div class="encabezado">
+  <div>
+    <h1>Hoy, {{ hoy|fecha_larga }}</h1>
+    <p class="sub">
+      {% if pendientes_hoy %}Tienes {{ pendientes_hoy }} cita{{ 's' if pendientes_hoy != 1 }} pendiente{{ 's' if pendientes_hoy != 1 }} hoy.
+      {% else %}No tienes citas pendientes por hoy.{% endif %}
+    </p>
+  </div>
+  <div class="acciones">
+    <a class="boton boton-secundario" href="{{ url_for('pacientes.nuevo') }}">{{ icono('mas') }} Nuevo paciente</a>
+    <a class="boton" href="{{ url_for('citas.nueva_general') }}">{{ icono('agenda') }} Agendar cita</a>
+  </div>
 </div>
 
-<div class="card">
-  <h2>Citas de hoy ({{ hoy.strftime('%d/%m/%Y') }})</h2>
-  {% if citas_hoy %}
-  <table class="tabla">
-    <thead><tr><th>Hora</th><th>Paciente</th><th>Estado</th><th></th></tr></thead>
-    <tbody>
-      {% for cita in citas_hoy %}
-      <tr>
-        <td>{{ cita.hora.strftime('%H:%M') }}</td>
-        <td><a href="{{ url_for('pacientes.detalle', paciente_id=cita.paciente_id) }}">{{ cita.paciente.nombre }}</a></td>
-        <td>{{ cita.estado.replace('_', ' ')|title }}</td>
-        <td><a href="{{ url_for('citas.editar', cita_id=cita.id) }}">Editar</a></td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <p>No hay citas agendadas para hoy.</p>
-  {% endif %}
-  <a class="btn-link" href="{{ url_for('citas.agenda') }}">Ver agenda completa →</a>
+<form class="barra-herramientas" method="get" action="{{ url_for('pacientes.listar') }}" role="search">
+  <div class="buscador" style="max-width:none">
+    {{ icono('buscar') }}
+    <input type="search" name="q" placeholder="Buscar paciente por nombre…" aria-label="Buscar paciente por nombre">
+  </div>
+</form>
+
+<div class="indicadores">
+  <div class="indicador">
+    <div class="indicador-icono">{{ icono('agenda') }}</div>
+    <div><div class="indicador-valor">{{ citas_hoy|length }}</div><div class="indicador-etiqueta">Citas hoy</div></div>
+  </div>
+  <div class="indicador">
+    <div class="indicador-icono">{{ icono('reloj') }}</div>
+    <div><div class="indicador-valor">{{ proximas|length }}</div><div class="indicador-etiqueta">Próximos 7 días</div></div>
+  </div>
+  <div class="indicador">
+    <div class="indicador-icono">{{ icono('pacientes') }}</div>
+    <div><div class="indicador-valor">{{ total_pacientes }}</div><div class="indicador-etiqueta">Pacientes registrados</div></div>
+  </div>
+</div>
+
+<div class="rejilla-panel">
+  <section class="tarjeta">
+    <div class="tarjeta-cabeza">
+      <h2>Citas de hoy</h2>
+      <a class="boton boton-fantasma boton-chico" href="{{ url_for('citas.agenda') }}">Ver agenda {{ icono('derecha', 'icono-chico') }}</a>
+    </div>
+    {% for c in citas_hoy %}
+    <div class="cita">
+      <div class="cita-hora"><span class="hora">{{ c.hora.strftime('%H:%M') }}</span><span>{{ c.duracion_min }} min</span></div>
+      <div class="cita-cuerpo">
+        <a href="{{ url_for('pacientes.detalle', paciente_id=c.paciente_id) }}">{{ c.paciente.nombre }}</a>
+        <div class="meta">{{ c.notas or c.paciente.diagnostico_bitacora or 'Sesión de fisioterapia' }}</div>
+      </div>
+      <div class="cita-acciones">
+        {% if c.estado == 'agendada' %}
+          {{ cambiar_estado(c, 'completada', 'Asistió', 'boton') }}
+          {{ cambiar_estado(c, 'no_asistio', 'No asistió') }}
+        {% else %}
+          {{ estado(c.estado) }}
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+      {% call vacio('agenda', 'No hay citas agendadas para hoy.') %}
+        <a class="boton boton-secundario" href="{{ url_for('citas.nueva_general') }}">{{ icono('mas') }} Agendar cita</a>
+      {% endcall %}
+    {% endfor %}
+  </section>
+
+  <div>
+    <section class="tarjeta">
+      <h2>Próximas citas</h2>
+      {% if proximas %}
+      <ul class="lista">
+        {% for c in proximas %}
+        <li class="lista-item">
+          <div class="crece">
+            <a class="titulo" href="{{ url_for('pacientes.detalle', paciente_id=c.paciente_id) }}">{{ c.paciente.nombre }}</a>
+            <div class="meta">{{ c.fecha|dia_corto }} {{ c.fecha|fecha_corta }} · {{ c.hora.strftime('%H:%M') }}</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="ayuda" style="margin:0">Sin citas en los próximos 7 días.</p>
+      {% endif %}
+    </section>
+
+    <section class="tarjeta">
+      <div class="tarjeta-cabeza">
+        <h2>Pacientes recientes</h2>
+        <a class="boton boton-fantasma boton-chico" href="{{ url_for('pacientes.listar') }}">Ver todos</a>
+      </div>
+      {% if recientes %}
+      <ul class="lista">
+        {% for p in recientes %}
+        <li class="lista-item">
+          <span class="avatar">{{ p.nombre|iniciales }}</span>
+          <div class="crece">
+            <a class="titulo" href="{{ url_for('pacientes.detalle', paciente_id=p.id) }}">{{ p.nombre }}</a>
+            <div class="meta">{{ p.diagnostico_bitacora or 'Sin diagnóstico registrado' }}</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        {% call vacio('pacientes', 'Aún no hay pacientes registrados.') %}
+          <a class="boton boton-secundario" href="{{ url_for('pacientes.nuevo') }}">{{ icono('mas') }} Registrar el primero</a>
+        {% endcall %}
+      {% endif %}
+    </section>
+  </div>
 </div>
 {% endblock %}

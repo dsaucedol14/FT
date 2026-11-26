@@ -1,16 +1,45 @@
 {% extends "base.html" %}
-{% block title %}Nota de evolución - {{ paciente.nombre }}{% endblock %}
+{% from "_macros.html" import campo, icono, dolor with context %}
+{% block title %}Registrar sesión · {{ paciente.nombre }}{% endblock %}
 {% block content %}
-<div class="card card-narrow">
-  <h1>Nueva nota de evolución — {{ paciente.nombre }}</h1>
-  <form method="post" novalidate>
-    {{ form.hidden_tag() }}
-    <div class="field">{{ form.numero_sesion.label }} {{ form.numero_sesion() }}</div>
-    <div class="field">{{ form.fecha.label }} {{ form.fecha() }}</div>
-    <div class="field">{{ form.escala_dolor.label }} {{ form.escala_dolor() }}</div>
-    <div class="field field-wide">{{ form.texto_evolucion.label }} {{ form.texto_evolucion(rows=6) }}</div>
-    <button type="submit">Guardar</button>
-    <a class="btn-link" href="{{ url_for('pacientes.detalle', paciente_id=paciente.id) }}">Cancelar</a>
-  </form>
+<div class="encabezado">
+  <div>
+    <div class="miga">
+      <a href="{{ url_for('pacientes.listar') }}">Pacientes</a> /
+      <a href="{{ url_for('pacientes.detalle', paciente_id=paciente.id, _anchor='evolucion') }}">{{ paciente.nombre }}</a>
+    </div>
+    <h1>Registrar sesión</h1>
+    <p class="sub">
+      {% if ultima_nota %}Última sesión: #{{ ultima_nota.numero_sesion }}, {{ ultima_nota.fecha|fecha_corta }}, dolor {{ dolor(ultima_nota.escala_dolor) }}
+      {% else %}Primera sesión de {{ paciente.nombre }}.{% endif %}
+    </p>
+  </div>
 </div>
+
+<form method="post" novalidate class="tarjeta" style="max-width:760px">
+  {{ form.hidden_tag() }}
+  <div class="campos campos-2">
+    {{ campo(form.numero_sesion, min=1) }}
+    {{ campo(form.fecha) }}
+
+    <fieldset class="campo campo-ancho{% if form.escala_dolor.errors %} con-error{% endif %}" style="border:0;padding:0;margin:0">
+      <legend style="font-size:13px;font-weight:600;margin-bottom:6px">Escala de dolor<span class="req" aria-hidden="true">*</span></legend>
+      <div class="escala-dolor">
+        {% for valor, _ in form.escala_dolor.choices %}
+          <input type="radio" id="dolor-{{ valor }}" name="{{ form.escala_dolor.name }}" value="{{ valor }}"
+                 {% if form.escala_dolor.data is not none and form.escala_dolor.data|string == valor and request.method == 'POST' %}checked{% endif %}>
+          <label for="dolor-{{ valor }}" style="--h: {{ 130 - valor|int * 13 }}">{{ valor }}</label>
+        {% endfor %}
+      </div>
+      <div class="escala-leyenda"><span>0 · Sin dolor</span><span>5 · Moderado</span><span>10 · Insoportable</span></div>
+      {% for e in form.escala_dolor.errors %}<span class="texto-error">{{ e }}</span>{% endfor %}
+    </fieldset>
+
+    {{ campo(form.texto_evolucion, 'campo-ancho', rows=6, placeholder='Qué se trabajó, cómo respondió, indicaciones para casa…') }}
+  </div>
+  <div class="form-pie">
+    <a class="boton boton-fantasma" href="{{ url_for('pacientes.detalle', paciente_id=paciente.id, _anchor='evolucion') }}">Cancelar</a>
+    <button type="submit" class="boton">{{ icono('check') }} Guardar sesión</button>
+  </div>
+</form>
 {% endblock %}

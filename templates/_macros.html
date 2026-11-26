@@ -1,0 +1,37 @@
+{% macro icono(nombre, clase='') -%}
+<svg class="icono {{ clase }}" aria-hidden="true"><use href="#i-{{ nombre }}"></use></svg>
+{%- endmacro %}
+
+{% macro campo(f, clase='', ayuda=None) -%}
+<div class="campo {{ clase }}{% if f.errors %} con-error{% endif %}">
+  <label for="{{ f.id }}">{{ f.label.text }}{% if f.flags.required %}<span class="req" aria-hidden="true">*</span>{% endif %}</label>
+  {{ f(**kwargs) }}
+  {% if ayuda %}<span class="ayuda">{{ ayuda }}</span>{% endif %}
+  {% for e in f.errors %}<span class="texto-error">{{ e }}</span>{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro estado(e) -%}
+<span class="insignia estado-{{ e }}">{{ e|estado_cita }}</span>
+{%- endmacro %}
+
+{% macro dolor(n) -%}
+<span class="dolor" style="--h: {{ 130 - (n or 0) * 13 }}" title="Dolor {{ n }} de 10">{{ n }}</span>
+{%- endmacro %}
+
+{% macro cambiar_estado(cita, nuevo, texto, clase='boton-secundario', siguiente=None) -%}
+<form method="post" action="{{ url_for('citas.cambiar_estado', cita_id=cita.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="estado" value="{{ nuevo }}">
+  <input type="hidden" name="next" value="{{ siguiente or request.full_path }}">
+  <button type="submit" class="boton boton-chico {{ clase }}"{% if nuevo == 'cancelada' %} data-confirmar="¿Cancelar la cita de {{ cita.paciente.nombre }}?"{% endif %}>{{ texto }}</button>
+</form>
+{%- endmacro %}
+
+{% macro vacio(nombre_icono, texto) -%}
+<div class="vacio">
+  {{ icono(nombre_icono) }}
+  <p>{{ texto }}</p>
+  {{ caller() if caller }}
+</div>
+{%- endmacro %}

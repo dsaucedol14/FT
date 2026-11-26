@@ -11,23 +11,30 @@ from wtforms import (
 )
 from wtforms.validators import DataRequired, Email, NumberRange, Optional
 
+from formato import ESTADOS_CITA
 from models import CITA_ESTADOS, ENFERMEDADES_FIELDS
+
+OBLIGATORIO = "Este campo es obligatorio."
+
+
+def requerido():
+    return DataRequired(message=OBLIGATORIO)
 
 
 class LoginForm(FlaskForm):
-    username = StringField("Usuario", validators=[DataRequired()])
-    password = PasswordField("Contraseña", validators=[DataRequired()])
+    username = StringField("Usuario", validators=[requerido()])
+    password = PasswordField("Contraseña", validators=[requerido()])
 
 
 class CambiarPasswordForm(FlaskForm):
-    actual = PasswordField("Contraseña actual", validators=[DataRequired()])
-    nueva = PasswordField("Nueva contraseña", validators=[DataRequired()])
-    confirmar = PasswordField("Confirmar nueva contraseña", validators=[DataRequired()])
+    actual = PasswordField("Contraseña actual", validators=[requerido()])
+    nueva = PasswordField("Nueva contraseña", validators=[requerido()])
+    confirmar = PasswordField("Confirmar nueva contraseña", validators=[requerido()])
 
 
 class PacienteForm(FlaskForm):
-    no_expediente = StringField("No. Expediente")
-    nombre = StringField("Nombre", validators=[DataRequired()])
+    no_expediente = StringField("No. expediente")
+    nombre = StringField("Nombre completo", validators=[requerido()])
     fecha_nacimiento = DateField("Fecha de nacimiento", validators=[Optional()])
     lugar_nacimiento = StringField("Lugar de nacimiento")
     sexo = SelectField(
@@ -40,7 +47,7 @@ class PacienteForm(FlaskForm):
     estado_civil = StringField("Estado civil")
     domicilio = StringField("Domicilio")
     telefono = StringField("Teléfono / celular")
-    email = StringField("Email", validators=[Optional(), Email()])
+    email = StringField("Email", validators=[Optional(), Email(message="Escribe un correo válido.")])
     contacto_emergencia_nombre = StringField("Contacto de emergencia")
     contacto_emergencia_telefono = StringField("Tel. de emergencia")
     rfc = StringField("RFC")
@@ -59,7 +66,7 @@ for _campo, _etiqueta in ENFERMEDADES_FIELDS:
 
 
 class HistoriaClinicaForm(FlaskForm):
-    fecha = DateField("Fecha", validators=[DataRequired()])
+    fecha = DateField("Fecha", validators=[requerido()])
     motivo_consulta = TextAreaField("Motivo de consulta")
     exploracion_fisica = TextAreaField("Exploración física")
     goniometria_articular = TextAreaField("Goniometría articular")
@@ -74,24 +81,37 @@ class HistoriaClinicaForm(FlaskForm):
 
 
 class NotaEvolucionForm(FlaskForm):
-    numero_sesion = IntegerField("No. de sesión", validators=[DataRequired(), NumberRange(min=1)])
-    fecha = DateField("Fecha", validators=[DataRequired()])
-    escala_dolor = SelectField(
-        "Escala de dolor (0-10)",
-        choices=[(str(i), str(i)) for i in range(11)],
-        validators=[DataRequired()],
+    numero_sesion = IntegerField(
+        "No. de sesión",
+        validators=[requerido(), NumberRange(min=1, message="Debe ser 1 o mayor.")],
     )
-    texto_evolucion = TextAreaField("Notas de evolución", validators=[DataRequired()])
+    fecha = DateField("Fecha", validators=[requerido()])
+    escala_dolor = SelectField(
+        "Escala de dolor",
+        choices=[(str(i), str(i)) for i in range(11)],
+        validators=[DataRequired(message="Elige un nivel de dolor del 0 al 10.")],
+    )
+    texto_evolucion = TextAreaField("Evolución de la sesión", validators=[requerido()])
 
 
 class CitaForm(FlaskForm):
-    fecha = DateField("Fecha", validators=[DataRequired()])
-    hora = TimeField("Hora", validators=[DataRequired()])
-    duracion_min = IntegerField("Duración (min)", default=60, validators=[DataRequired()])
-    estado = SelectField("Estado", choices=[(e, e.replace("_", " ").title()) for e in CITA_ESTADOS])
+    fecha = DateField("Fecha", validators=[requerido()])
+    hora = TimeField("Hora", validators=[requerido()])
+    duracion_min = IntegerField(
+        "Duración (min)",
+        default=60,
+        validators=[requerido(), NumberRange(min=5, max=480, message="Entre 5 y 480 minutos.")],
+    )
+    estado = SelectField("Estado", choices=[(e, ESTADOS_CITA[e]) for e in CITA_ESTADOS], default="agendada")
     notas = TextAreaField("Notas")
 
 
+class CitaConPacienteForm(CitaForm):
+    paciente_id = SelectField(
+        "Paciente", coerce=int, validators=[DataRequired(message="Elige un paciente.")]
+    )
+
+
 class ConsentimientoForm(FlaskForm):
-    fecha = DateField("Fecha", validators=[DataRequired()])
+    fecha = DateField("Fecha", validators=[requerido()])
     acepta_fotos_video = BooleanField("Autoriza toma de fotos/videos durante las sesiones")

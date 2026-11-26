@@ -1,37 +1,84 @@
+{% from "_macros.html" import icono %}
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ config.CLINICA_NOMBRE }}{% endblock %}</title>
+  <title>{% block title %}Inicio{% endblock %} · Consultorio Sandra Cruz</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  {% if current_user.is_authenticated %}
-  <header class="topbar">
-    <a class="brand" href="{{ url_for('pacientes.dashboard') }}">{{ config.CLINICA_NOMBRE }}</a>
-    <nav>
-      <a href="{{ url_for('pacientes.dashboard') }}">Inicio</a>
-      <a href="{{ url_for('pacientes.listar') }}">Pacientes</a>
-      <a href="{{ url_for('citas.agenda') }}">Agenda</a>
-      <a href="{{ url_for('auth.cambiar_password') }}">Contraseña</a>
-      <a href="{{ url_for('auth.logout') }}">Salir</a>
-    </nav>
-  </header>
-  {% endif %}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></symbol>
+  <symbol id="i-pacientes" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2 .4 3.4 1.9 4 4.5"/></symbol>
+  <symbol id="i-agenda" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l2 2M15 8l2 2"/></symbol>
+  <symbol id="i-salir" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-documento" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-editar" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-pulso" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+  <symbol id="i-portapapeles" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-izquierda" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-derecha" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-telefono" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-imprimir" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
+</svg>
 
-  <main class="container">
-    {% with mensajes = get_flashed_messages(with_categories=true) %}
-      {% if mensajes %}
-        <ul class="flashes">
-        {% for categoria, mensaje in mensajes %}
-          <li class="flash {{ categoria }}">{{ mensaje }}</li>
-        {% endfor %}
-        </ul>
-      {% endif %}
-    {% endwith %}
+{% if current_user.is_authenticated %}
+{% set ep = request.endpoint or '' %}
+<div class="app">
+  <aside class="lateral" id="lateral">
+    <a class="marca" href="{{ url_for('pacientes.dashboard') }}">
+      <span class="marca-logo">SC</span>
+      <span class="marca-texto"><strong>Sandra Cruz</strong><span>Rehabilitación física</span></span>
+    </a>
+    <a class="nav-item {{ 'activo' if ep == 'pacientes.dashboard' }}" href="{{ url_for('pacientes.dashboard') }}">{{ icono('inicio') }} Inicio</a>
+    <a class="nav-item {{ 'activo' if ep.startswith(('pacientes.', 'historia_clinica.', 'notas_evolucion.')) and ep != 'pacientes.dashboard' }}" href="{{ url_for('pacientes.listar') }}">{{ icono('pacientes') }} Pacientes</a>
+    <a class="nav-item {{ 'activo' if ep.startswith('citas.') }}" href="{{ url_for('citas.agenda') }}">{{ icono('agenda') }} Agenda</a>
+    <div class="lateral-pie">
+      <div class="lateral-credencial">
+        {{ config.CLINICA_TERAPEUTA }}<br>
+        Céd. prof. {{ config.CLINICA_CEDULA }}
+      </div>
+      <a class="nav-item {{ 'activo' if ep == 'auth.cambiar_password' }}" href="{{ url_for('auth.cambiar_password') }}">{{ icono('llave') }} Contraseña</a>
+      <a class="nav-item" href="{{ url_for('auth.logout') }}">{{ icono('salir') }} Cerrar sesión</a>
+    </div>
+  </aside>
 
-    {% block content %}{% endblock %}
-  </main>
+  <div class="principal">
+    <div class="barra-movil">
+      <button class="boton boton-fantasma boton-icono" type="button" aria-label="Abrir menú" aria-controls="lateral" aria-expanded="false" id="abrir-menu">{{ icono('menu') }}</button>
+      <strong>Sandra Cruz · Rehabilitación</strong>
+    </div>
+    <main class="contenido">
+      {% include "_avisos.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+  {% block publico %}{% endblock %}
+{% endif %}
+
+<script>
+  document.addEventListener('submit', function (e) {
+    var boton = e.submitter || e.target.querySelector('[data-confirmar]');
+    if (boton && boton.dataset.confirmar && !confirm(boton.dataset.confirmar)) e.preventDefault();
+  });
+  (function () {
+    var b = document.getElementById('abrir-menu'), l = document.getElementById('lateral');
+    if (!b || !l) return;
+    b.addEventListener('click', function () {
+      var abierto = l.classList.toggle('abierto');
+      b.setAttribute('aria-expanded', abierto);
+    });
+  })();
+</script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

@@ -1,103 +1,243 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icono, estado, dolor, cambiar_estado, vacio with context %}
 {% block title %}{{ paciente.nombre }}{% endblock %}
 {% block content %}
+{% set heredo = paciente.antecedente_por_tipo('heredofamiliar') %}
+{% set personal = paciente.antecedente_por_tipo('personal') %}
+{% set no_pat = paciente.antecedente_no_patologico %}
+{% set citas_activas = paciente.citas|rejectattr('estado', 'equalto', 'cancelada')|list %}
 
-<div class="card">
-  <div class="detail-header">
-    <h1>{{ paciente.nombre }}</h1>
-    <a class="btn-link" href="{{ url_for('pacientes.editar', paciente_id=paciente.id) }}">Editar datos generales</a>
+<div class="miga"><a href="{{ url_for('pacientes.listar') }}">Pacientes</a> / {{ paciente.nombre }}</div>
+
+<section class="tarjeta">
+  <div class="ficha">
+    <span class="avatar avatar-grande">{{ paciente.nombre|iniciales }}</span>
+    <div class="ficha-datos">
+      <h1>{{ paciente.nombre }}</h1>
+      <div class="ficha-chips">
+        {% if paciente.edad is not none %}<span class="chip">{{ paciente.edad }} años</span>{% endif %}
+        {% if paciente.sexo %}<span class="chip">{{ paciente.sexo }}</span>{% endif %}
+        {% if paciente.no_expediente %}<span class="chip">Exp. {{ paciente.no_expediente }}</span>{% endif %}
+        {% if paciente.telefono %}<a class="chip" href="tel:{{ paciente.telefono }}" style="text-decoration:none">{{ icono('telefono', 'icono-chico') }} {{ paciente.telefono }}</a>{% endif %}
+        {% if paciente.diagnostico_bitacora %}<span class="chip">{{ paciente.diagnostico_bitacora }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="acciones">
+      <a class="boton boton-secundario" href="{{ url_for('pacientes.editar', paciente_id=paciente.id) }}">{{ icono('editar') }} Editar</a>
+      <a class="boton boton-secundario" href="{{ url_for('citas.nueva', paciente_id=paciente.id) }}">{{ icono('agenda') }} Agendar</a>
+      <a class="boton" href="{{ url_for('notas_evolucion.nueva', paciente_id=paciente.id) }}">{{ icono('pulso') }} Registrar sesión</a>
+    </div>
   </div>
-  <div class="grid grid-info">
-    <div><strong>Expediente:</strong> {{ paciente.no_expediente or '—' }}</div>
-    <div><strong>Edad:</strong> {{ paciente.edad if paciente.edad is not none else '—' }}</div>
-    <div><strong>Sexo:</strong> {{ paciente.sexo or '—' }}</div>
-    <div><strong>Teléfono:</strong> {{ paciente.telefono or '—' }}</div>
-    <div><strong>Email:</strong> {{ paciente.email or '—' }}</div>
-    <div><strong>Médico tratante:</strong> {{ paciente.medico_tratante or '—' }}</div>
+</section>
+
+<div class="pestanas" role="tablist">
+  <button class="pestana" role="tab" data-panel="resumen">Resumen</button>
+  <button class="pestana" role="tab" data-panel="valoraciones">Valoraciones <span class="contador">{{ paciente.historias_clinicas|length }}</span></button>
+  <button class="pestana" role="tab" data-panel="evolucion">Evolución <span class="contador">{{ paciente.notas_evolucion|length }}</span></button>
+  <button class="pestana" role="tab" data-panel="citas">Citas <span class="contador">{{ citas_activas|length }}</span></button>
+  <button class="pestana" role="tab" data-panel="documentos">Documentos</button>
+</div>
+
+{# ---------- Resumen ---------- #}
+<div class="panel" id="panel-resumen" role="tabpanel">
+  <div class="rejilla-2">
+    <section class="tarjeta">
+      <h2>Datos generales</h2>
+      <dl class="datos">
+        <div><dt>Fecha de nacimiento</dt><dd>{{ paciente.fecha_nacimiento|fecha_corta }}</dd></div>
+        <div><dt>Lugar de nacimiento</dt><dd>{{ paciente.lugar_nacimiento or '—' }}</dd></div>
+        <div><dt>Peso</dt><dd>{{ paciente.peso or '—' }}</dd></div>
+        <div><dt>Ocupación</dt><dd>{{ paciente.ocupacion or '—' }}</dd></div>
+        <div><dt>Escolaridad</dt><dd>{{ paciente.escolaridad or '—' }}</dd></div>
+        <div><dt>Estado civil</dt><dd>{{ paciente.estado_civil or '—' }}</dd></div>
+        <div style="grid-column:1/-1"><dt>Domicilio</dt><dd>{{ paciente.domicilio or '—' }}</dd></div>
+        <div><dt>Email</dt><dd>{{ paciente.email or '—' }}</dd></div>
+        <div><dt>RFC</dt><dd>{{ paciente.rfc or '—' }}</dd></div>
+        <div><dt>Médico tratante</dt><dd>{{ paciente.medico_tratante or '—' }}</dd></div>
+        <div style="grid-column:1/-1"><dt>Contacto de emergencia</dt><dd>{{ paciente.contacto_emergencia_nombre or '—' }}{% if paciente.contacto_emergencia_telefono %} · {{ paciente.contacto_emergencia_telefono }}{% endif %}</dd></div>
+      </dl>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Antecedentes</h2>
+      {% for titulo, ant in [('Heredofamiliares', heredo), ('Personales patológicos', personal)] %}
+        <h3>{{ titulo }}</h3>
+        {% set llenos = [] %}
+        {% for nombre, etiqueta in ENFERMEDADES_FIELDS if ant and ant[nombre] %}{% set _ = llenos.append((etiqueta, ant[nombre])) %}{% endfor %}
+        {% if llenos %}
+        <div class="etiquetas-antecedentes" style="margin-bottom:16px">
+          {% for etiqueta, valor in llenos %}<span class="chip"><strong style="color:var(--texto)">{{ etiqueta }}:</strong> {{ valor }}</span>{% endfor %}
+        </div>
+        {% else %}
+        <p class="ayuda" style="margin:0 0 16px">Ninguno registrado.</p>
+        {% endif %}
+      {% endfor %}
+      <h3>No patológicos</h3>
+      <dl class="datos" style="grid-template-columns:repeat(3,1fr)">
+        <div><dt>Alergias</dt><dd>{{ (no_pat and no_pat.alergias) or '—' }}</dd></div>
+        <div><dt>Tabaquismo</dt><dd>{{ (no_pat and no_pat.tabaquismo) or '—' }}</dd></div>
+        <div><dt>Alcoholismo</dt><dd>{{ (no_pat and no_pat.alcoholismo) or '—' }}</dd></div>
+        <div style="grid-column:1/-1"><dt>Tratamientos y fármacos</dt><dd>{{ (no_pat and no_pat.tratamientos_farmacos) or '—' }}</dd></div>
+      </dl>
+    </section>
   </div>
 </div>
 
-<div class="card">
-  <h2>Documentos</h2>
-  <div class="acciones">
-    <a class="btn-link" target="_blank" href="{{ url_for('pdf.consentimiento', paciente_id=paciente.id) }}">Generar consentimiento informado (PDF)</a>
-    <a class="btn-link" target="_blank" href="{{ url_for('pdf.bitacora', paciente_id=paciente.id) }}">Generar bitácora de asistencia (PDF)</a>
-  </div>
+{# ---------- Valoraciones ---------- #}
+<div class="panel" id="panel-valoraciones" role="tabpanel" hidden>
+  <section class="tarjeta">
+    <div class="tarjeta-cabeza">
+      <h2>Valoraciones (historia clínica)</h2>
+      <a class="boton" href="{{ url_for('historia_clinica.nueva', paciente_id=paciente.id) }}">{{ icono('mas') }} Nueva valoración</a>
+    </div>
+    {% if paciente.historias_clinicas %}
+    <ul class="lista">
+      {% for h in paciente.historias_clinicas %}
+      <li class="lista-item">
+        <div class="documento-icono">{{ icono('portapapeles') }}</div>
+        <div class="crece">
+          <span class="titulo">{{ h.diagnostico or 'Valoración sin diagnóstico' }}</span>
+          <div class="meta">{{ h.fecha|fecha_larga }}</div>
+          {% if h.motivo_consulta %}<p class="valoracion-resumen">Motivo: {{ h.motivo_consulta }}</p>{% endif %}
+        </div>
+        <div class="acciones">
+          <a class="boton boton-secundario boton-chico" href="{{ url_for('historia_clinica.editar', historia_id=h.id) }}">{{ icono('editar', 'icono-chico') }} Editar</a>
+          <a class="boton boton-secundario boton-chico" target="_blank" href="{{ url_for('pdf.historia_clinica', historia_id=h.id) }}">{{ icono('imprimir', 'icono-chico') }} PDF</a>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      {% call vacio('portapapeles', 'Aún no hay valoraciones. La primera valoración genera la historia clínica completa.') %}
+        <a class="boton" href="{{ url_for('historia_clinica.nueva', paciente_id=paciente.id) }}">{{ icono('mas') }} Hacer valoración inicial</a>
+      {% endcall %}
+    {% endif %}
+  </section>
 </div>
 
-<div class="card">
-  <div class="detail-header">
-    <h2>Historias clínicas</h2>
-    <a class="btn-link" href="{{ url_for('historia_clinica.nueva', paciente_id=paciente.id) }}">+ Nueva valoración</a>
-  </div>
-  {% if paciente.historias_clinicas %}
-  <table class="tabla">
-    <thead><tr><th>Fecha</th><th>Motivo de consulta</th><th>Diagnóstico</th><th></th></tr></thead>
-    <tbody>
-    {% for h in paciente.historias_clinicas %}
-      <tr>
-        <td>{{ h.fecha.strftime('%d/%m/%Y') if h.fecha else '—' }}</td>
-        <td>{{ (h.motivo_consulta or '—')|truncate(60) }}</td>
-        <td>{{ (h.diagnostico or '—')|truncate(60) }}</td>
-        <td>
-          <a href="{{ url_for('historia_clinica.editar', historia_id=h.id) }}">Editar</a>
-          · <a target="_blank" href="{{ url_for('pdf.historia_clinica', historia_id=h.id) }}">PDF</a>
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <p>Aún no hay valoraciones registradas.</p>
-  {% endif %}
+{# ---------- Evolución ---------- #}
+<div class="panel" id="panel-evolucion" role="tabpanel" hidden>
+  <section class="tarjeta">
+    <div class="tarjeta-cabeza">
+      <h2>Notas de evolución</h2>
+      <a class="boton" href="{{ url_for('notas_evolucion.nueva', paciente_id=paciente.id) }}">{{ icono('mas') }} Registrar sesión</a>
+    </div>
+    {% if paciente.notas_evolucion %}
+      {% set primera = paciente.notas_evolucion[0] %}
+      {% set ultima = paciente.notas_evolucion[-1] %}
+      {% if paciente.notas_evolucion|length > 1 %}
+      <p class="ayuda" style="margin:0 0 18px">
+        Dolor: {{ dolor(primera.escala_dolor) }} en la sesión {{ primera.numero_sesion }} → {{ dolor(ultima.escala_dolor) }} en la sesión {{ ultima.numero_sesion }}
+        {% set diferencia = (primera.escala_dolor or 0) - (ultima.escala_dolor or 0) %}
+        {% if diferencia > 0 %}· bajó {{ diferencia }} punto{{ 's' if diferencia != 1 }}{% elif diferencia < 0 %}· subió {{ -diferencia }} punto{{ 's' if diferencia != -1 }}{% else %}· sin cambio{% endif %}
+      </p>
+      {% endif %}
+      {% for n in paciente.notas_evolucion|reverse %}
+      <article class="nota">
+        <div class="nota-cabeza">
+          <strong>Sesión {{ n.numero_sesion }}</strong>
+          <span>{{ n.fecha|fecha_larga }}</span>
+          <span>Dolor {{ dolor(n.escala_dolor) }}</span>
+        </div>
+        <p>{{ n.texto_evolucion }}</p>
+      </article>
+      {% endfor %}
+    {% else %}
+      {% call vacio('pulso', 'Aún no hay sesiones registradas.') %}
+        <a class="boton" href="{{ url_for('notas_evolucion.nueva', paciente_id=paciente.id) }}">{{ icono('mas') }} Registrar la primera sesión</a>
+      {% endcall %}
+    {% endif %}
+  </section>
 </div>
 
-<div class="card">
-  <div class="detail-header">
-    <h2>Notas de evolución</h2>
-    <a class="btn-link" href="{{ url_for('notas_evolucion.nueva', paciente_id=paciente.id) }}">+ Nueva nota</a>
-  </div>
-  {% if paciente.notas_evolucion %}
-  <table class="tabla">
-    <thead><tr><th>Sesión</th><th>Fecha</th><th>Dolor (0-10)</th><th>Notas</th></tr></thead>
-    <tbody>
-    {% for n in paciente.notas_evolucion %}
-      <tr>
-        <td>{{ n.numero_sesion }}</td>
-        <td>{{ n.fecha.strftime('%d/%m/%Y') if n.fecha else '—' }}</td>
-        <td>{{ n.escala_dolor }}</td>
-        <td>{{ (n.texto_evolucion or '—')|truncate(80) }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <p>Aún no hay notas de evolución.</p>
-  {% endif %}
+{# ---------- Citas ---------- #}
+<div class="panel" id="panel-citas" role="tabpanel" hidden>
+  <section class="tarjeta">
+    <div class="tarjeta-cabeza">
+      <h2>Citas</h2>
+      <a class="boton" href="{{ url_for('citas.nueva', paciente_id=paciente.id) }}">{{ icono('mas') }} Agendar cita</a>
+    </div>
+    {% if paciente.citas %}
+      {% for c in paciente.citas|reverse %}
+      <div class="cita">
+        <div class="cita-hora"><span class="hora">{{ c.hora.strftime('%H:%M') }}</span><span>{{ c.duracion_min }} min</span></div>
+        <div class="cita-cuerpo">
+          <span style="font-weight:600">{{ c.fecha|fecha_larga }}</span>
+          {% if c.notas %}<div class="meta">{{ c.notas }}</div>{% endif %}
+        </div>
+        <div class="cita-acciones">
+          {{ estado(c.estado) }}
+          <a class="boton boton-fantasma boton-chico" href="{{ url_for('citas.editar', cita_id=c.id) }}">Editar</a>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      {% call vacio('agenda', 'Sin citas registradas.') %}
+        <a class="boton" href="{{ url_for('citas.nueva', paciente_id=paciente.id) }}">{{ icono('mas') }} Agendar la primera</a>
+      {% endcall %}
+    {% endif %}
+  </section>
 </div>
 
-<div class="card">
-  <div class="detail-header">
-    <h2>Citas</h2>
-    <a class="btn-link" href="{{ url_for('citas.nueva', paciente_id=paciente.id) }}">+ Agendar cita</a>
-  </div>
-  {% if paciente.citas %}
-  <table class="tabla">
-    <thead><tr><th>Fecha</th><th>Hora</th><th>Estado</th><th></th></tr></thead>
-    <tbody>
-    {% for c in paciente.citas %}
-      <tr>
-        <td>{{ c.fecha.strftime('%d/%m/%Y') }}</td>
-        <td>{{ c.hora.strftime('%H:%M') }}</td>
-        <td>{{ c.estado.replace('_', ' ')|title }}</td>
-        <td><a href="{{ url_for('citas.editar', cita_id=c.id) }}">Editar</a></td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <p>Aún no hay citas registradas.</p>
-  {% endif %}
-</div>
+{# ---------- Documentos ---------- #}
+<div class="panel" id="panel-documentos" role="tabpanel" hidden>
+  <section class="tarjeta">
+    <h2>Documentos para imprimir y firmar</h2>
 
+    <form class="documento" method="get" target="_blank" action="{{ url_for('pdf.consentimiento', paciente_id=paciente.id) }}">
+      <div class="documento-icono">{{ icono('documento') }}</div>
+      <div class="crece">
+        <strong>Consentimiento informado</strong>
+        <p>Autorización del tratamiento fisioterapéutico, con su nombre y la fecha de hoy.</p>
+        <label class="casilla"><input type="checkbox" name="acepta_fotos_video" value="1"> El paciente autoriza fotos y videos durante sus sesiones</label>
+      </div>
+      <button type="submit" class="boton boton-secundario">{{ icono('imprimir') }} Generar PDF</button>
+    </form>
+
+    <div class="documento">
+      <div class="documento-icono">{{ icono('portapapeles') }}</div>
+      <div class="crece">
+        <strong>Historia clínica</strong>
+        <p>Incluye ficha, antecedentes, valoración y todas las notas de evolución.</p>
+      </div>
+      {% if paciente.historias_clinicas %}
+      <a class="boton boton-secundario" target="_blank" href="{{ url_for('pdf.historia_clinica', historia_id=paciente.historias_clinicas[0].id) }}">{{ icono('imprimir') }} Generar PDF</a>
+      {% else %}
+      <a class="boton boton-secundario" href="{{ url_for('historia_clinica.nueva', paciente_id=paciente.id) }}">Hacer valoración primero</a>
+      {% endif %}
+    </div>
+
+    <div class="documento">
+      <div class="documento-icono">{{ icono('agenda') }}</div>
+      <div class="crece">
+        <strong>Bitácora de asistencia</strong>
+        <p>Lista de sesiones con espacio para la firma del paciente.</p>
+      </div>
+      <a class="boton boton-secundario" target="_blank" href="{{ url_for('pdf.bitacora', paciente_id=paciente.id) }}">{{ icono('imprimir') }} Generar PDF</a>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var pestanas = document.querySelectorAll('.pestana');
+    function mostrar(nombre) {
+      if (!document.getElementById('panel-' + nombre)) nombre = 'resumen';
+      pestanas.forEach(function (p) {
+        var activa = p.dataset.panel === nombre;
+        p.setAttribute('aria-selected', activa);
+        document.getElementById('panel-' + p.dataset.panel).hidden = !activa;
+      });
+    }
+    pestanas.forEach(function (p) {
+      p.addEventListener('click', function () {
+        mostrar(p.dataset.panel);
+        history.replaceState(null, '', '#' + p.dataset.panel);
+      });
+    });
+    mostrar(location.hash.slice(1));
+  })();
+</script>
 {% endblock %}

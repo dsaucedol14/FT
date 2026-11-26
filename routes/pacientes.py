@@ -1,6 +1,6 @@
-from datetime import date, datetime
+from datetime import date, timedelta
 
-from flask import Blueprint, redirect, render_template, request, url_for
+from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import login_required
 
 from extensions import db
@@ -26,7 +26,23 @@ def dashboard():
         .order_by(Cita.hora)
         .all()
     )
-    return render_template("dashboard.html", citas_hoy=citas_hoy, hoy=hoy)
+    proximas = (
+        Cita.query.filter(Cita.fecha > hoy, Cita.fecha <= hoy + timedelta(days=7))
+        .filter(Cita.estado == "agendada")
+        .order_by(Cita.fecha, Cita.hora)
+        .limit(8)
+        .all()
+    )
+    recientes = Paciente.query.order_by(Paciente.fecha_alta.desc()).limit(5).all()
+    return render_template(
+        "dashboard.html",
+        hoy=hoy,
+        citas_hoy=citas_hoy,
+        proximas=proximas,
+        recientes=recientes,
+        total_pacientes=Paciente.query.count(),
+        pendientes_hoy=sum(1 for c in citas_hoy if c.estado == "agendada"),
+    )
 
 
 @pacientes_bp.route("/pacientes")
@@ -37,7 +53,7 @@ def listar():
     if q:
         query = query.filter(Paciente.nombre.ilike(f"%{q}%"))
     pacientes = query.order_by(Paciente.nombre).all()
-    return render_template("pacientes/list.html", pacientes=pacientes, q=q)
+    return render_template("pacientes/list.html", pacientes=pacientes, q=q, hoy=date.today())
 
 
 def _guardar_antecedentes(paciente, form):
@@ -86,6 +102,7 @@ def nuevo():
         db.session.add(paciente)
         _guardar_antecedentes(paciente, form)
         db.session.commit()
+        flash(f"Paciente {paciente.nombre} registrado.", "success")
         return redirect(url_for("pacientes.detalle", paciente_id=paciente.id))
 
     return render_template("pacientes/form.html", form=form, paciente=None)
@@ -128,6 +145,7 @@ def editar(paciente_id):
         _datos_generales_desde_form(paciente, form)
         _guardar_antecedentes(paciente, form)
         db.session.commit()
+        flash("Datos del paciente actualizados.", "success")
         return redirect(url_for("pacientes.detalle", paciente_id=paciente.id))
 
     if request.method == "GET":

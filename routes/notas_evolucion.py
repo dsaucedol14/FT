@@ -1,6 +1,6 @@
 from datetime import date
 
-from flask import Blueprint, redirect, render_template, url_for
+from flask import Blueprint, flash, redirect, render_template, url_for
 from flask_login import login_required
 from sqlalchemy import func
 
@@ -27,6 +27,10 @@ def nueva(paciente_id):
         nota.escala_dolor = int(form.escala_dolor.data)
         db.session.add(nota)
         db.session.commit()
-        return redirect(url_for("pacientes.detalle", paciente_id=paciente.id))
+        flash(f"Nota de la sesión {nota.numero_sesion} guardada.", "success")
+        return redirect(url_for("pacientes.detalle", paciente_id=paciente.id, _anchor="evolucion"))
 
-    return render_template("notas_evolucion/form.html", form=form, paciente=paciente)
+    ultima_nota = paciente.notas_evolucion[-1] if paciente.notas_evolucion else None
+    return render_template(
+        "notas_evolucion/form.html", form=form, paciente=paciente, ultima_nota=ultima_nota
+    )

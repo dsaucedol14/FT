@@ -1,19 +1,32 @@
 {% extends "base.html" %}
+{% from "_macros.html" import campo with context %}
 {% block title %}Iniciar sesión{% endblock %}
-{% block content %}
-<div class="card card-narrow">
-  <h1>Iniciar sesión</h1>
-  <form method="post" novalidate>
-    {{ form.hidden_tag() }}
-    <div class="field">
-      {{ form.username.label }}
-      {{ form.username(size=30) }}
+{% block publico %}
+<div class="acceso">
+  <section class="acceso-marca">
+    <div>
+      <span class="marca-logo" style="background:rgba(255,255,255,.16);margin-bottom:28px">SC</span>
+      <h1>Consultorio de Rehabilitación<br>Sandra Cruz Hernández</h1>
+      <p>Expedientes, valoraciones, notas de evolución y agenda de tus pacientes en un solo lugar.</p>
     </div>
-    <div class="field">
-      {{ form.password.label }}
-      {{ form.password(size=30) }}
+    <div class="acceso-credenciales">
+      Cédula profesional {{ config.CLINICA_CEDULA }}<br>
+      Certificación Kinesiotape {{ config.CLINICA_CERT_KINESIOTAPE }}<br>
+      Técnicas de Osteopatía en Extremidades {{ config.CLINICA_CERT_OSTEOPATIA }}
     </div>
-    <button type="submit">Entrar</button>
-  </form>
+  </section>
+  <section class="acceso-form">
+    <div class="tarjeta">
+      <h2>Iniciar sesión</h2>
+      <p class="ayuda" style="margin:0 0 20px">Escribe tu usuario y contraseña.</p>
+      {% include "_avisos.html" %}
+      <form method="post" novalidate style="display:flex;flex-direction:column;gap:14px">
+        {{ form.hidden_tag() }}
+        {{ campo(form.username, autocomplete='username', autofocus=true) }}
+        {{ campo(form.password, autocomplete='current-password') }}
+        <button type="submit" class="boton" style="margin-top:6px">Entrar</button>
+      </form>
+    </div>
+  </section>
 </div>
 {% endblock %}

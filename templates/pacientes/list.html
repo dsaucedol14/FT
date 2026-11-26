@@ -1,30 +1,72 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icono, vacio with context %}
 {% block title %}Pacientes{% endblock %}
 {% block content %}
-<div class="card">
-  <h1>Pacientes</h1>
-  <form method="get" class="search-form">
-    <input type="text" name="q" value="{{ q }}" placeholder="Buscar por nombre...">
-    <button type="submit">Buscar</button>
-    <a class="btn-link" href="{{ url_for('pacientes.nuevo') }}">+ Nuevo paciente</a>
-  </form>
+<div class="encabezado">
+  <div>
+    <h1>Pacientes</h1>
+    <p class="sub">{{ pacientes|length }} {{ 'resultado' if q else 'paciente' }}{{ 's' if pacientes|length != 1 }}{% if q %} para «{{ q }}»{% endif %}</p>
+  </div>
+  <a class="boton" href="{{ url_for('pacientes.nuevo') }}">{{ icono('mas') }} Nuevo paciente</a>
+</div>
 
+<form class="barra-herramientas" method="get" role="search">
+  <div class="buscador">
+    {{ icono('buscar') }}
+    <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre…" aria-label="Buscar por nombre" autofocus>
+  </div>
+  <button type="submit" class="boton boton-secundario">Buscar</button>
+  {% if q %}<a class="boton boton-fantasma" href="{{ url_for('pacientes.listar') }}">Limpiar</a>{% endif %}
+</form>
+
+<div class="tarjeta" style="padding:0;overflow:hidden">
   {% if pacientes %}
+  <div style="overflow-x:auto">
   <table class="tabla">
-    <thead><tr><th>Nombre</th><th>Expediente</th><th>Edad</th><th>Teléfono</th></tr></thead>
+    <thead>
+      <tr><th>Paciente</th><th>Expediente</th><th>Edad</th><th>Teléfono</th><th>Próxima cita</th></tr>
+    </thead>
     <tbody>
     {% for p in pacientes %}
-      <tr onclick="window.location='{{ url_for('pacientes.detalle', paciente_id=p.id) }}'" class="clickable">
-        <td>{{ p.nombre }}</td>
+      {% set proxima = p.citas|selectattr('estado', 'equalto', 'agendada')|selectattr('fecha', 'ge', hoy)|first %}
+      <tr class="fila-enlace" data-href="{{ url_for('pacientes.detalle', paciente_id=p.id) }}">
+        <td>
+          <div style="display:flex;align-items:center;gap:11px">
+            <span class="avatar">{{ p.nombre|iniciales }}</span>
+            <div>
+              <a href="{{ url_for('pacientes.detalle', paciente_id=p.id) }}" style="font-weight:600;color:var(--texto);text-decoration:none">{{ p.nombre }}</a>
+              <div class="ayuda">{{ p.diagnostico_bitacora or '—' }}</div>
+            </div>
+          </div>
+        </td>
         <td>{{ p.no_expediente or '—' }}</td>
-        <td>{{ p.edad if p.edad is not none else '—' }}</td>
+        <td>{{ p.edad ~ ' años' if p.edad is not none else '—' }}</td>
         <td>{{ p.telefono or '—' }}</td>
+        <td>{% if proxima %}{{ proxima.fecha|fecha_corta }} · {{ proxima.hora.strftime('%H:%M') }}{% else %}<span class="ayuda">Sin agendar</span>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
+  </div>
+  {% elif q %}
+    {% call vacio('buscar', 'No encontramos pacientes con ese nombre.') %}
+      <a class="boton boton-secundario" href="{{ url_for('pacientes.nuevo') }}">{{ icono('mas') }} Registrar paciente nuevo</a>
+    {% endcall %}
   {% else %}
-  <p>No se encontraron pacientes.</p>
+    {% call vacio('pacientes', 'Aún no hay pacientes registrados.') %}
+      <a class="boton" href="{{ url_for('pacientes.nuevo') }}">{{ icono('mas') }} Registrar el primero</a>
+    {% endcall %}
   {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('.fila-enlace').forEach(function (fila) {
+    fila.addEventListener('click', function (e) {
+      if (e.target.closest('a')) return;
+      window.location = fila.dataset.href;
+    });
+  });
+</script>
 {% endblock %}

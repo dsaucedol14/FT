@@ -1,17 +1,31 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Editar' if cita else 'Agendar' }} cita{% endblock %}
+{% from "_macros.html" import campo, icono with context %}
+{% block title %}{{ 'Editar cita' if cita else 'Agendar cita' }}{% endblock %}
 {% block content %}
-<div class="card card-narrow">
-  <h1>{{ 'Editar cita' if cita else 'Agendar cita' }} — {{ paciente.nombre }}</h1>
-  <form method="post" novalidate>
-    {{ form.hidden_tag() }}
-    <div class="field">{{ form.fecha.label }} {{ form.fecha() }}</div>
-    <div class="field">{{ form.hora.label }} {{ form.hora() }}</div>
-    <div class="field">{{ form.duracion_min.label }} {{ form.duracion_min() }}</div>
-    <div class="field">{{ form.estado.label }} {{ form.estado() }}</div>
-    <div class="field field-wide">{{ form.notas.label }} {{ form.notas(rows=3) }}</div>
-    <button type="submit">Guardar</button>
-    <a class="btn-link" href="{{ url_for('pacientes.detalle', paciente_id=paciente.id) }}">Cancelar</a>
-  </form>
+<div class="encabezado">
+  <div>
+    <div class="miga">
+      <a href="{{ url_for('citas.agenda') }}">Agenda</a>
+      {% if paciente %} / <a href="{{ url_for('pacientes.detalle', paciente_id=paciente.id, _anchor='citas') }}">{{ paciente.nombre }}</a>{% endif %}
+    </div>
+    <h1>{{ 'Editar cita' if cita else 'Agendar cita' }}</h1>
+    {% if paciente %}<p class="sub">{{ paciente.nombre }}</p>{% endif %}
+  </div>
 </div>
+
+<form method="post" novalidate class="tarjeta" style="max-width:640px">
+  {{ form.hidden_tag() }}
+  <div class="campos campos-2">
+    {% if form.paciente_id %}{{ campo(form.paciente_id, 'campo-ancho') }}{% endif %}
+    {{ campo(form.fecha) }}
+    {{ campo(form.hora, step=900) }}
+    {{ campo(form.duracion_min, min=5, max=480, step=5) }}
+    {% if cita %}{{ campo(form.estado) }}{% endif %}
+    {{ campo(form.notas, 'campo-ancho', rows=3, placeholder='Opcional: qué se trabajará, recordatorios…') }}
+  </div>
+  <div class="form-pie">
+    <a class="boton boton-fantasma" href="{{ url_for('pacientes.detalle', paciente_id=paciente.id, _anchor='citas') if paciente else url_for('citas.agenda') }}">Cancelar</a>
+    <button type="submit" class="boton">{{ icono('check') }} {{ 'Guardar cambios' if cita else 'Agendar cita' }}</button>
+  </div>
+</form>
 {% endblock %}

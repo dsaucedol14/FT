@@ -6,7 +6,7 @@ INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY") or "cambia-esta-clave-en-produccion"
-    SQLALCHEMY_DATABASE_URI = "sqlite:///" + os.path.join(INSTANCE_DIR, "ft.db")
+    SQLALCHEMY_DATABASE_URI = os.environ.get("FT_DATABASE_URL") or "sqlite:///" + os.path.join(INSTANCE_DIR, "ft.db")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # Datos de la clínica, usados en encabezados de pantallas y PDFs

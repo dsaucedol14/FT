@@ -1,41 +1,56 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icono, estado, cambiar_estado, vacio with context %}
 {% block title %}Agenda{% endblock %}
 {% block content %}
-<div class="card">
-  <div class="detail-header">
-    <h1>Agenda — {{ dia.strftime('%A %d/%m/%Y') }}</h1>
-    <div class="acciones">
-      <a class="btn-link" href="{{ url_for('citas.agenda', fecha=dia_anterior.isoformat()) }}">← Día anterior</a>
-      <a class="btn-link" href="{{ url_for('citas.agenda') }}">Hoy</a>
-      <a class="btn-link" href="{{ url_for('citas.agenda', fecha=dia_siguiente.isoformat()) }}">Día siguiente →</a>
+<div class="encabezado">
+  <div>
+    <h1>Agenda</h1>
+    <p class="sub" style="text-transform:none">{{ dia|fecha_larga|capitalize }}{% if dia == hoy %} · hoy{% endif %}</p>
+  </div>
+  <div class="acciones">
+    {% if dia != hoy %}<a class="boton boton-secundario" href="{{ url_for('citas.agenda') }}">Ir a hoy</a>{% endif %}
+    <form method="get" class="acciones" style="margin:0">
+      <input type="date" name="fecha" value="{{ dia.isoformat() }}" aria-label="Elegir fecha" onchange="this.form.submit()" style="width:auto">
+    </form>
+    <a class="boton" href="{{ url_for('citas.nueva_general', fecha=dia.isoformat()) }}">{{ icono('mas') }} Agendar cita</a>
+  </div>
+</div>
+
+<nav class="semana" aria-label="Días de la semana">
+  <a class="semana-flecha boton boton-fantasma boton-icono" href="{{ url_for('citas.agenda', fecha=semana_anterior.isoformat()) }}" aria-label="Semana anterior">{{ icono('izquierda') }}</a>
+  {% for d in semana %}
+    {% set n = conteos.get(d, 0) %}
+    <a class="semana-dia{% if d == dia %} activo{% endif %}{% if d == hoy %} hoy{% endif %}" href="{{ url_for('citas.agenda', fecha=d.isoformat()) }}"{% if d == dia %} aria-current="date"{% endif %}>
+      <div class="nombre">{{ d|dia_corto }}</div>
+      <div class="numero">{{ d.day }}</div>
+      <div class="cuantas" data-n="{{ n if n else '—' }}">{{ n if n else '—' }}{% if n %} cita{{ 's' if n != 1 }}{% endif %}</div>
+    </a>
+  {% endfor %}
+  <a class="semana-flecha boton boton-fantasma boton-icono" href="{{ url_for('citas.agenda', fecha=semana_siguiente.isoformat()) }}" aria-label="Semana siguiente">{{ icono('derecha') }}</a>
+</nav>
+
+<section class="tarjeta">
+  {% for c in citas %}
+  <div class="cita">
+    <div class="cita-hora"><span class="hora">{{ c.hora.strftime('%H:%M') }}</span><span>{{ c.duracion_min }} min</span></div>
+    <div class="cita-cuerpo">
+      <a href="{{ url_for('pacientes.detalle', paciente_id=c.paciente_id) }}">{{ c.paciente.nombre }}</a>
+      <div class="meta">{{ c.notas or c.paciente.diagnostico_bitacora or 'Sesión de fisioterapia' }}</div>
+    </div>
+    <div class="cita-acciones">
+      {{ estado(c.estado) }}
+      {% if c.estado == 'agendada' %}
+        {{ cambiar_estado(c, 'completada', 'Asistió', 'boton') }}
+        {{ cambiar_estado(c, 'no_asistio', 'No asistió') }}
+        {{ cambiar_estado(c, 'cancelada', 'Cancelar', 'boton-peligro') }}
+      {% endif %}
+      <a class="boton boton-fantasma boton-chico" href="{{ url_for('citas.editar', cita_id=c.id) }}">Editar</a>
     </div>
   </div>
-
-  {% if citas %}
-  <table class="tabla">
-    <thead><tr><th>Hora</th><th>Paciente</th><th>Duración</th><th>Estado</th><th>Notas</th><th></th></tr></thead>
-    <tbody>
-    {% for c in citas %}
-      <tr>
-        <td>{{ c.hora.strftime('%H:%M') }}</td>
-        <td><a href="{{ url_for('pacientes.detalle', paciente_id=c.paciente_id) }}">{{ c.paciente.nombre }}</a></td>
-        <td>{{ c.duracion_min }} min</td>
-        <td>{{ c.estado.replace('_', ' ')|title }}</td>
-        <td>{{ c.notas or '—' }}</td>
-        <td>
-          <a href="{{ url_for('citas.editar', cita_id=c.id) }}">Editar</a>
-          {% if c.estado != 'cancelada' %}
-          · <form style="display:inline" method="post" action="{{ url_for('citas.cancelar', cita_id=c.id) }}" onsubmit="return confirm('¿Cancelar esta cita?');">
-              <button type="submit" class="link-button">Cancelar</button>
-            </form>
-          {% endif %}
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
   {% else %}
-  <p>No hay citas para este día.</p>
-  {% endif %}
-</div>
+    {% call vacio('agenda', 'No hay citas para este día.') %}
+      <a class="boton boton-secundario" href="{{ url_for('citas.nueva_general', fecha=dia.isoformat()) }}">{{ icono('mas') }} Agendar una cita este día</a>
+    {% endcall %}
+  {% endfor %}
+</section>
 {% endblock %}

@@ -1,6 +1,6 @@
 from datetime import date
 
-from flask import Blueprint, redirect, render_template, url_for
+from flask import Blueprint, flash, redirect, render_template, url_for
 from flask_login import login_required
 
 from extensions import db
@@ -21,7 +21,8 @@ def nueva(paciente_id):
         form.populate_obj(historia)
         db.session.add(historia)
         db.session.commit()
-        return redirect(url_for("pacientes.detalle", paciente_id=paciente.id))
+        flash("Valoración guardada.", "success")
+        return redirect(url_for("pacientes.detalle", paciente_id=paciente.id, _anchor="valoraciones"))
 
     return render_template("historia_clinica/form.html", form=form, paciente=paciente, historia=None)
 
@@ -35,7 +36,8 @@ def editar(historia_id):
     if form.validate_on_submit():
         form.populate_obj(historia)
         db.session.commit()
-        return redirect(url_for("pacientes.detalle", paciente_id=historia.paciente_id))
+        flash("Valoración actualizada.", "success")
+        return redirect(url_for("pacientes.detalle", paciente_id=historia.paciente_id, _anchor="valoraciones"))
 
     return render_template(
         "historia_clinica/form.html", form=form, paciente=historia.paciente, historia=historia

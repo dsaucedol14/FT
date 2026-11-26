@@ -5,9 +5,10 @@ from threading import Timer
 from flask import Flask
 from werkzeug.security import generate_password_hash
 
+import formato
 from config import Config, INSTANCE_DIR
-from extensions import db, login_manager
-from models import ENFERMEDADES_FIELDS, Usuario
+from extensions import csrf, db, login_manager
+from models import CITA_ESTADOS, ENFERMEDADES_FIELDS, ESCALA_DANIELS, Usuario
 
 DEFAULT_USERNAME = "sandra"
 DEFAULT_PASSWORD = "fisio2026"
@@ -21,7 +22,20 @@ def create_app():
 
     db.init_app(app)
     login_manager.init_app(app)
-    app.jinja_env.globals["ENFERMEDADES_FIELDS"] = ENFERMEDADES_FIELDS
+    csrf.init_app(app)
+
+    app.jinja_env.globals.update(
+        ENFERMEDADES_FIELDS=ENFERMEDADES_FIELDS,
+        ESCALA_DANIELS=ESCALA_DANIELS,
+        CITA_ESTADOS=CITA_ESTADOS,
+    )
+    app.jinja_env.filters.update(
+        fecha_larga=formato.fecha_larga,
+        fecha_corta=formato.fecha_corta,
+        dia_corto=formato.dia_corto,
+        iniciales=formato.iniciales,
+        estado_cita=formato.estado_cita,
+    )
 
     @login_manager.user_loader
     def load_user(user_id):

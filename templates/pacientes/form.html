@@ -1,61 +1,88 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Editar' if paciente else 'Nuevo' }} paciente{% endblock %}
+{% from "_macros.html" import campo, icono with context %}
+{% block title %}{{ 'Editar paciente' if paciente else 'Nuevo paciente' }}{% endblock %}
 {% block content %}
-<div class="card">
-  <h1>{{ 'Editar paciente' if paciente else 'Nuevo paciente' }}</h1>
-  <form method="post" novalidate>
-    {{ form.hidden_tag() }}
-
-    <h2>Ficha de identificación</h2>
-    <div class="grid">
-      <div class="field">{{ form.no_expediente.label }} {{ form.no_expediente(size=20) }}</div>
-      <div class="field">{{ form.nombre.label }} {{ form.nombre(size=40) }}</div>
-      <div class="field">{{ form.fecha_nacimiento.label }} {{ form.fecha_nacimiento() }}</div>
-      <div class="field">{{ form.lugar_nacimiento.label }} {{ form.lugar_nacimiento() }}</div>
-      <div class="field">{{ form.sexo.label }} {{ form.sexo() }}</div>
-      <div class="field">{{ form.peso.label }} {{ form.peso() }}</div>
-      <div class="field">{{ form.ocupacion.label }} {{ form.ocupacion() }}</div>
-      <div class="field">{{ form.escolaridad.label }} {{ form.escolaridad() }}</div>
-      <div class="field">{{ form.estado_civil.label }} {{ form.estado_civil() }}</div>
-      <div class="field field-wide">{{ form.domicilio.label }} {{ form.domicilio(size=60) }}</div>
-      <div class="field">{{ form.telefono.label }} {{ form.telefono() }}</div>
-      <div class="field">{{ form.email.label }} {{ form.email() }}</div>
-      <div class="field">{{ form.contacto_emergencia_nombre.label }} {{ form.contacto_emergencia_nombre() }}</div>
-      <div class="field">{{ form.contacto_emergencia_telefono.label }} {{ form.contacto_emergencia_telefono() }}</div>
-      <div class="field">{{ form.rfc.label }} {{ form.rfc() }}</div>
-      <div class="field">{{ form.medico_tratante.label }} {{ form.medico_tratante() }}</div>
-      <div class="field">{{ form.diagnostico_bitacora.label }} {{ form.diagnostico_bitacora() }}</div>
+<div class="encabezado">
+  <div>
+    <div class="miga">
+      <a href="{{ url_for('pacientes.listar') }}">Pacientes</a>
+      {% if paciente %} / <a href="{{ url_for('pacientes.detalle', paciente_id=paciente.id) }}">{{ paciente.nombre }}</a>{% endif %}
     </div>
-
-    <h2>Antecedentes heredofamiliares y personales patológicos</h2>
-    <table class="tabla">
-      <thead><tr><th>Padecimiento</th><th>Heredofamiliar</th><th>Personal</th></tr></thead>
-      <tbody>
-      {% for campo, etiqueta in ENFERMEDADES_FIELDS %}
-        <tr>
-          <td>{{ etiqueta }}</td>
-          <td>{{ form['heredo_' + campo](size=18) }}</td>
-          <td>{{ form['personal_' + campo](size=18) }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-
-    <h2>Antecedentes personales no patológicos</h2>
-    <div class="grid">
-      <div class="field">{{ form.alergias.label }} {{ form.alergias() }}</div>
-      <div class="field">{{ form.tabaquismo.label }} {{ form.tabaquismo() }}</div>
-      <div class="field">{{ form.alcoholismo.label }} {{ form.alcoholismo() }}</div>
-    </div>
-    <div class="field field-wide">
-      {{ form.tratamientos_farmacos.label }}
-      {{ form.tratamientos_farmacos(rows=3) }}
-    </div>
-
-    <button type="submit">Guardar</button>
-    {% if paciente %}
-    <a class="btn-link" href="{{ url_for('pacientes.detalle', paciente_id=paciente.id) }}">Cancelar</a>
-    {% endif %}
-  </form>
+    <h1>{{ 'Editar datos del paciente' if paciente else 'Nuevo paciente' }}</h1>
+    <p class="sub">Solo el nombre es obligatorio; puedes completar el resto después.</p>
+  </div>
 </div>
+
+{% if form.errors %}
+<ul class="avisos"><li class="aviso aviso-error">Revisa los campos marcados en rojo.</li></ul>
+{% endif %}
+
+<form method="post" novalidate class="tarjeta">
+  {{ form.hidden_tag() }}
+
+  <section class="form-seccion">
+    <h2>Ficha de identificación</h2>
+    <p class="ayuda">Datos generales y de contacto.</p>
+    <div class="campos">
+      {{ campo(form.nombre, 'campo-doble', autofocus=not paciente, autocomplete='off') }}
+      {{ campo(form.no_expediente) }}
+      {{ campo(form.fecha_nacimiento) }}
+      {{ campo(form.lugar_nacimiento) }}
+      {{ campo(form.sexo) }}
+      {{ campo(form.peso, placeholder='kg') }}
+      {{ campo(form.ocupacion) }}
+      {{ campo(form.escolaridad) }}
+      {{ campo(form.estado_civil) }}
+      {{ campo(form.domicilio, 'campo-doble') }}
+      {{ campo(form.telefono, type='tel') }}
+      {{ campo(form.email, type='email') }}
+      {{ campo(form.rfc) }}
+    </div>
+  </section>
+
+  <section class="form-seccion">
+    <h2>Contacto de emergencia y referencia</h2>
+    <p class="ayuda">El médico tratante y el diagnóstico aparecen en la bitácora de asistencia.</p>
+    <div class="campos">
+      {{ campo(form.contacto_emergencia_nombre) }}
+      {{ campo(form.contacto_emergencia_telefono, type='tel') }}
+      {{ campo(form.medico_tratante) }}
+      {{ campo(form.diagnostico_bitacora, 'campo-ancho') }}
+    </div>
+  </section>
+
+  <section class="form-seccion">
+    <h2>Antecedentes patológicos</h2>
+    <p class="ayuda">Escribe solo lo que aplique (p. ej. «madre», «controlada con medicamento»). Deja en blanco lo que no.</p>
+    <div class="tabla-envoltura">
+      <table class="tabla tabla-compacta">
+        <thead><tr><th style="width:30%">Padecimiento</th><th>Heredofamiliar</th><th>Personal</th></tr></thead>
+        <tbody>
+        {% for nombre, etiqueta in ENFERMEDADES_FIELDS %}
+          <tr>
+            <td><label for="personal_{{ nombre }}">{{ etiqueta }}</label></td>
+            <td>{{ form['heredo_' + nombre](**{'aria-label': etiqueta ~ ' (heredofamiliar)'}) }}</td>
+            <td>{{ form['personal_' + nombre](**{'aria-label': etiqueta ~ ' (personal)'}) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="form-seccion">
+    <h2>Antecedentes no patológicos y tratamientos</h2>
+    <div class="campos">
+      {{ campo(form.alergias) }}
+      {{ campo(form.tabaquismo) }}
+      {{ campo(form.alcoholismo) }}
+      {{ campo(form.tratamientos_farmacos, 'campo-ancho', rows=3) }}
+    </div>
+  </section>
+
+  <div class="form-pie">
+    <a class="boton boton-fantasma" href="{{ url_for('pacientes.detalle', paciente_id=paciente.id) if paciente else url_for('pacientes.listar') }}">Cancelar</a>
+    <button type="submit" class="boton">{{ icono('check') }} {{ 'Guardar cambios' if paciente else 'Registrar paciente' }}</button>
+  </div>
+</form>
 {% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Agenda{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="detail-header">
+    <h1>Agenda — {{ dia.strftime('%A %d/%m/%Y') }}</h1>
+    <div class="acciones">
+      <a class="btn-link" href="{{ url_for('citas.agenda', fecha=dia_anterior.isoformat()) }}">← Día anterior</a>
+      <a class="btn-link" href="{{ url_for('citas.agenda') }}">Hoy</a>
+      <a class="btn-link" href="{{ url_for('citas.agenda', fecha=dia_siguiente.isoformat()) }}">Día siguiente →</a>
+    </div>
+  </div>
+
+  {% if citas %}
+  <table class="tabla">
+    <thead><tr><th>Hora</th><th>Paciente</th><th>Duración</th><th>Estado</th><th>Notas</th><th></th></tr></thead>
+    <tbody>
+    {% for c in citas %}
+      <tr>
+        <td>{{ c.hora.strftime('%H:%M') }}</td>
+        <td><a href="{{ url_for('pacientes.detalle', paciente_id=c.paciente_id) }}">{{ c.paciente.nombre }}</a></td>
+        <td>{{ c.duracion_min }} min</td>
+        <td>{{ c.estado.replace('_', ' ')|title }}</td>
+        <td>{{ c.notas or '—' }}</td>
+        <td>
+          <a href="{{ url_for('citas.editar', cita_id=c.id) }}">Editar</a>
+          {% if c.estado != 'cancelada' %}
+          · <form style="display:inline" method="post" action="{{ url_for('citas.cancelar', cita_id=c.id) }}" onsubmit="return confirm('¿Cancelar esta cita?');">
+              <button type="submit" class="link-button">Cancelar</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No hay citas para este día.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: letter; margin: 2.2cm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 11pt; color: #111; line-height: 1.45; }
+  h1 { text-align: center; font-size: 14pt; margin-bottom: 0; }
+  .subtitulo { text-align: center; font-size: 10pt; margin-top: 2px; margin-bottom: 18px; }
+  .encabezado { text-align: center; font-size: 9pt; color: #444; margin-bottom: 14px; }
+  p { text-align: justify; }
+  .campo-linea { border-bottom: 1px solid #111; display: inline-block; min-width: 260px; }
+  .firma { margin-top: 48px; }
+  .firma .linea { border-top: 1px solid #111; width: 70%; margin-top: 40px; padding-top: 4px; }
+</style>
+</head>
+<body>
+  <div class="encabezado">
+    {{ clinica_terapeuta }} &middot; Cédula profesional {{ clinica_cedula }}<br>
+    Certificación Kinesiotape {{ clinica_cert_kinesiotape }} &middot; Técnicas de Osteopatía en Extremidades {{ clinica_cert_osteopatia }}
+  </div>
+
+  <h1>CONSENTIMIENTO INFORMADO</h1>
+  <p class="subtitulo">CONSENTIMIENTO PREVIO LIBRE E INFORMADO PARA LA INTERVENCIÓN TERAPÉUTICA POR PARTE DEL PERSONAL DEL CONSULTORIO.</p>
+
+  <p>YO <span class="campo-linea">{{ paciente.nombre }}</span></p>
+
+  <p>En forma libre, voluntaria, informada y sin ninguna presión o inducción, consiento el recibir la valoración y
+  tratamiento fisioterapéutico necesario para mi rehabilitación por parte del personal del consultorio de la
+  {{ clinica_terapeuta }}.</p>
+
+  <p>Resultado de la consulta previa que he recibido he comprendido satisfactoriamente la naturaleza y propósitos
+  del tratamiento que recibiré por parte del personal de la clínica previamente citada. He tenido oportunidad de
+  aclarar todas mis dudas y respecto a cuestiones o dudas futuras que surjan, se me ha manifestado la apertura a
+  ser resueltas con probidad e inmediatez.</p>
+
+  <p>De igual manera, manifiesto que toda información, historial clínico y antecedentes de salud que he
+  proporcionado es veraz y sin omisión alguna.</p>
+
+  <p>Expreso que he sido enterado y comprendo que para poder ver los resultados esperados y tener una
+  rehabilitación exitosa es necesario me comprometa a asistir a las citas agendadas, así como dar seguimiento a mi
+  tratamiento hasta su finalización, en caso de incumplir con lo anterior manifiesto que renuncio a realizar
+  alguna reclamación o acción legal al no ver u obtener resultados del tratamiento.</p>
+
+  <p>
+    {% if registro.acepta_fotos_video %}☒{% else %}☐{% endif %}
+    Manifiesto que a través de la firma de este instrumento estoy otorgando mi consentimiento para que me sean
+    tomados videos y/o fotos durante mis sesiones. Autorizando para los siguientes objetivos o propósitos:
+    1.- Tener un registro visual de mi progresión, y ser anexado y/o descrito en el expediente clínico.
+    2.- Como material de apoyo, a fin de que los ejercicios indicados durante la sesión sean realizados de forma
+    correcta en casa. 3.- Ser enviados a los médicos tratantes a fin de que constaten la evolución y puedan
+    determinar la continuidad, receso, cambio o término de tratamiento. Consciente de que puedo solicitar la
+    grabación y/o toma de imágenes en cualquier momento, así como rescindir de dicha autorización, haciéndolo por
+    escrito. Así como de que, ante la negativa de dar autorización para estos fines, esto no afectará el recibir
+    una atención con calidez y calidad.
+  </p>
+
+  <p>Otorgo el presente consentimiento previo, libre e informado, de conformidad con lo dispuesto en el artículo
+  16, párrafo segundo de la CPEUM y en conformidad con la Ley General de Salud y su Reglamento en materia de
+  publicidad.</p>
+
+  <div class="firma">
+    <div class="linea">Nombre y firma del paciente y/o persona responsable</div>
+    <p>Fecha: {{ registro.fecha.strftime('%d/%m/%Y') }}</p>
+  </div>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: letter; margin: 1.8cm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; color: #111; }
+  h1 { text-align: center; font-size: 14pt; margin-bottom: 2px; }
+  .encabezado { text-align: center; font-size: 8.5pt; color: #444; margin-bottom: 14px; }
+  h2 { font-size: 11pt; border-bottom: 1px solid #999; padding-bottom: 2px; margin-top: 16px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+  td, th { border: 1px solid #999; padding: 4px 6px; font-size: 9.5pt; vertical-align: top; }
+  .ficha td:first-child { font-weight: bold; width: 28%; }
+  .texto-bloque { white-space: pre-wrap; min-height: 14px; }
+  .escalas { font-size: 8pt; color: #333; margin: 4px 0 10px; }
+</style>
+</head>
+<body>
+  <div class="encabezado">
+    {{ clinica_terapeuta }} &middot; Cédula profesional {{ clinica_cedula }}<br>
+    Certificación Kinesiotape {{ clinica_cert_kinesiotape }} &middot; Técnicas de Osteopatía en Extremidades {{ clinica_cert_osteopatia }}
+  </div>
+  <h1>HISTORIA CLÍNICA</h1>
+  <p style="text-align:center">No. Expediente: {{ paciente.no_expediente or '—' }} &nbsp;&nbsp; Fecha de valoración: {{ historia.fecha.strftime('%d/%m/%Y') if historia.fecha else '—' }}</p>
+
+  <h2>Ficha de identificación</h2>
+  <table class="ficha">
+    <tr><td>Nombre</td><td>{{ paciente.nombre }}</td></tr>
+    <tr><td>Fecha de nacimiento</td><td>{{ paciente.fecha_nacimiento.strftime('%d/%m/%Y') if paciente.fecha_nacimiento else '—' }}</td>
+        <td>Lugar de nacimiento</td><td>{{ paciente.lugar_nacimiento or '—' }}</td></tr>
+    <tr><td>Sexo</td><td>{{ paciente.sexo or '—' }}</td><td>Peso</td><td>{{ paciente.peso or '—' }}</td></tr>
+    <tr><td>Edad</td><td>{{ paciente.edad if paciente.edad is not none else '—' }}</td>
+        <td>Ocupación</td><td>{{ paciente.ocupacion or '—' }}</td></tr>
+    <tr><td>Escolaridad</td><td>{{ paciente.escolaridad or '—' }}</td>
+        <td>Estado civil</td><td>{{ paciente.estado_civil or '—' }}</td></tr>
+    <tr><td>Domicilio</td><td colspan="3">{{ paciente.domicilio or '—' }}</td></tr>
+    <tr><td>Teléfono</td><td>{{ paciente.telefono or '—' }}</td><td>Email</td><td>{{ paciente.email or '—' }}</td></tr>
+    <tr><td>Emergencia</td><td>{{ paciente.contacto_emergencia_nombre or '—' }}</td>
+        <td>Tel. emergencia</td><td>{{ paciente.contacto_emergencia_telefono or '—' }}</td></tr>
+  </table>
+
+  <h2>Antecedentes heredofamiliares / personales patológicos</h2>
+  <table>
+    <tr><th>Padecimiento</th><th>Heredofamiliar</th><th>Personal</th></tr>
+    {% for campo, etiqueta in [
+      ('cardiopatias','Cardiopatías'), ('hipertension','Hipertensión'), ('hipotension','Hipotensión'),
+      ('diabetes','Diabetes'), ('cancer','Cáncer'), ('nefropatias','Nefropatías'), ('asma','Asma'),
+      ('epilepsia','Epilepsia'), ('artritis_reumatoide','Artritis Reumatoide'),
+      ('enf_autoinmunes','Enf. Autoinmunes'), ('enf_hematologicas','Enf. Hematológicas'),
+      ('enf_endocrinas','Enf. Endocrinas'), ('otro','Otro') ] %}
+    <tr>
+      <td>{{ etiqueta }}</td>
+      <td>{{ (heredo and heredo[campo]) or '—' }}</td>
+      <td>{{ (personal and personal[campo]) or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>Tratamientos afines y fármacos / antecedentes no patológicos</h2>
+  <table class="ficha">
+    <tr><td>Tratamientos y fármacos</td><td>{{ (no_pat and no_pat.tratamientos_farmacos) or '—' }}</td></tr>
+    <tr><td>Alergias</td><td>{{ (no_pat and no_pat.alergias) or '—' }}</td></tr>
+    <tr><td>Tabaquismo</td><td>{{ (no_pat and no_pat.tabaquismo) or '—' }}</td></tr>
+    <tr><td>Alcoholismo</td><td>{{ (no_pat and no_pat.alcoholismo) or '—' }}</td></tr>
+  </table>
+
+  <h2>Motivo de consulta</h2>
+  <p class="texto-bloque">{{ historia.motivo_consulta or '—' }}</p>
+
+  <h2>Exploración física</h2>
+  <p class="escalas">Escala de Daniels (fuerza muscular): 0 parálisis completa · 1 contracción sin movimiento ·
+  2 movimiento completo sin vencer gravedad · 3 contra gravedad · 4 contra gravedad y resistencia moderada ·
+  5 contra gravedad y resistencia máxima. &nbsp;|&nbsp; Escala del dolor: 0 sin dolor — 10 dolor insoportable.</p>
+  <p class="texto-bloque">{{ historia.exploracion_fisica or '—' }}</p>
+
+  <table class="ficha">
+    <tr><td>Goniometría articular</td><td>{{ historia.goniometria_articular or '—' }}</td></tr>
+    <tr><td>Fuerza muscular</td><td>{{ historia.fuerza_muscular or '—' }}</td></tr>
+    <tr><td>Inflamación</td><td>{{ historia.inflamacion or '—' }}</td></tr>
+    <tr><td>Marcha</td><td>{{ historia.marcha or '—' }}</td></tr>
+    <tr><td>Otros</td><td>{{ historia.otros or '—' }}</td></tr>
+  </table>
+
+  <h2>Diagnóstico, pronóstico y tratamiento</h2>
+  <table class="ficha">
+    <tr><td>Diagnóstico</td><td>{{ historia.diagnostico or '—' }}</td></tr>
+    <tr><td>Pronóstico</td><td>{{ historia.pronostico or '—' }}</td></tr>
+    <tr><td>Observaciones</td><td>{{ historia.observaciones or '—' }}</td></tr>
+    <tr><td>Tratamiento</td><td>{{ historia.tratamiento or '—' }}</td></tr>
+  </table>
+
+  {% if notas %}
+  <h2>Notas de evolución</h2>
+  <table>
+    <tr><th>Sesión</th><th>Fecha</th><th>Dolor (0-10)</th><th>Evolución</th></tr>
+    {% for n in notas %}
+    <tr>
+      <td>{{ n.numero_sesion }}</td>
+      <td>{{ n.fecha.strftime('%d/%m/%Y') if n.fecha else '—' }}</td>
+      <td>{{ n.escala_dolor }}</td>
+      <td>{{ n.texto_evolucion }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</body>
+</html>

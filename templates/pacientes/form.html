@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if paciente else 'Nuevo' }} paciente{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>{{ 'Editar paciente' if paciente else 'Nuevo paciente' }}</h1>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+
+    <h2>Ficha de identificación</h2>
+    <div class="grid">
+      <div class="field">{{ form.no_expediente.label }} {{ form.no_expediente(size=20) }}</div>
+      <div class="field">{{ form.nombre.label }} {{ form.nombre(size=40) }}</div>
+      <div class="field">{{ form.fecha_nacimiento.label }} {{ form.fecha_nacimiento() }}</div>
+      <div class="field">{{ form.lugar_nacimiento.label }} {{ form.lugar_nacimiento() }}</div>
+      <div class="field">{{ form.sexo.label }} {{ form.sexo() }}</div>
+      <div class="field">{{ form.peso.label }} {{ form.peso() }}</div>
+      <div class="field">{{ form.ocupacion.label }} {{ form.ocupacion() }}</div>
+      <div class="field">{{ form.escolaridad.label }} {{ form.escolaridad() }}</div>
+      <div class="field">{{ form.estado_civil.label }} {{ form.estado_civil() }}</div>
+      <div class="field field-wide">{{ form.domicilio.label }} {{ form.domicilio(size=60) }}</div>
+      <div class="field">{{ form.telefono.label }} {{ form.telefono() }}</div>
+      <div class="field">{{ form.email.label }} {{ form.email() }}</div>
+      <div class="field">{{ form.contacto_emergencia_nombre.label }} {{ form.contacto_emergencia_nombre() }}</div>
+      <div class="field">{{ form.contacto_emergencia_telefono.label }} {{ form.contacto_emergencia_telefono() }}</div>
+      <div class="field">{{ form.rfc.label }} {{ form.rfc() }}</div>
+      <div class="field">{{ form.medico_tratante.label }} {{ form.medico_tratante() }}</div>
+      <div class="field">{{ form.diagnostico_bitacora.label }} {{ form.diagnostico_bitacora() }}</div>
+    </div>
+
+    <h2>Antecedentes heredofamiliares y personales patológicos</h2>
+    <table class="tabla">
+      <thead><tr><th>Padecimiento</th><th>Heredofamiliar</th><th>Personal</th></tr></thead>
+      <tbody>
+      {% for campo, etiqueta in ENFERMEDADES_FIELDS %}
+        <tr>
+          <td>{{ etiqueta }}</td>
+          <td>{{ form['heredo_' + campo](size=18) }}</td>
+          <td>{{ form['personal_' + campo](size=18) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    <h2>Antecedentes personales no patológicos</h2>
+    <div class="grid">
+      <div class="field">{{ form.alergias.label }} {{ form.alergias() }}</div>
+      <div class="field">{{ form.tabaquismo.label }} {{ form.tabaquismo() }}</div>
+      <div class="field">{{ form.alcoholismo.label }} {{ form.alcoholismo() }}</div>
+    </div>
+    <div class="field field-wide">
+      {{ form.tratamientos_farmacos.label }}
+      {{ form.tratamientos_farmacos(rows=3) }}
+    </div>
+
+    <button type="submit">Guardar</button>
+    {% if paciente %}
+    <a class="btn-link" href="{{ url_for('pacientes.detalle', paciente_id=paciente.id) }}">Cancelar</a>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

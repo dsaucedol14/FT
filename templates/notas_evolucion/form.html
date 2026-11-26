@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Nota de evolución - {{ paciente.nombre }}{% endblock %}
+{% block content %}
+<div class="card card-narrow">
+  <h1>Nueva nota de evolución — {{ paciente.nombre }}</h1>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="field">{{ form.numero_sesion.label }} {{ form.numero_sesion() }}</div>
+    <div class="field">{{ form.fecha.label }} {{ form.fecha() }}</div>
+    <div class="field">{{ form.escala_dolor.label }} {{ form.escala_dolor() }}</div>
+    <div class="field field-wide">{{ form.texto_evolucion.label }} {{ form.texto_evolucion(rows=6) }}</div>
+    <button type="submit">Guardar</button>
+    <a class="btn-link" href="{{ url_for('pacientes.detalle', paciente_id=paciente.id) }}">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Historia clínica - {{ paciente.nombre }}{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>{{ 'Editar' if historia else 'Nueva' }} valoración — {{ paciente.nombre }}</h1>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="field">{{ form.fecha.label }} {{ form.fecha() }}</div>
+    <div class="field field-wide">{{ form.motivo_consulta.label }} {{ form.motivo_consulta(rows=3) }}</div>
+    <div class="field field-wide">{{ form.exploracion_fisica.label }} {{ form.exploracion_fisica(rows=3) }}</div>
+
+    <h2>Exploración física</h2>
+    <p class="ayuda">Escala de Daniels (fuerza muscular): 0 parálisis completa · 5 movimiento completo contra resistencia máxima. Escala de dolor: 0 sin dolor · 10 dolor insoportable.</p>
+    <div class="grid">
+      <div class="field field-wide">{{ form.goniometria_articular.label }} {{ form.goniometria_articular(rows=2) }}</div>
+      <div class="field field-wide">{{ form.fuerza_muscular.label }} {{ form.fuerza_muscular(rows=2) }}</div>
+      <div class="field field-wide">{{ form.inflamacion.label }} {{ form.inflamacion(rows=2) }}</div>
+      <div class="field field-wide">{{ form.marcha.label }} {{ form.marcha(rows=2) }}</div>
+      <div class="field field-wide">{{ form.otros.label }} {{ form.otros(rows=2) }}</div>
+    </div>
+
+    <h2>Diagnóstico y tratamiento</h2>
+    <div class="field field-wide">{{ form.diagnostico.label }} {{ form.diagnostico(rows=2) }}</div>
+    <div class="field field-wide">{{ form.pronostico.label }} {{ form.pronostico(rows=2) }}</div>
+    <div class="field field-wide">{{ form.observaciones.label }} {{ form.observaciones(rows=2) }}</div>
+    <div class="field field-wide">{{ form.tratamiento.label }} {{ form.tratamiento(rows=4) }}</div>
+
+    <button type="submit">Guardar</button>
+    <a class="btn-link" href="{{ url_for('pacientes.detalle', paciente_id=paciente.id) }}">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

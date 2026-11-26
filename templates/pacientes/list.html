@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Pacientes{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Pacientes</h1>
+  <form method="get" class="search-form">
+    <input type="text" name="q" value="{{ q }}" placeholder="Buscar por nombre...">
+    <button type="submit">Buscar</button>
+    <a class="btn-link" href="{{ url_for('pacientes.nuevo') }}">+ Nuevo paciente</a>
+  </form>
+
+  {% if pacientes %}
+  <table class="tabla">
+    <thead><tr><th>Nombre</th><th>Expediente</th><th>Edad</th><th>Teléfono</th></tr></thead>
+    <tbody>
+    {% for p in pacientes %}
+      <tr onclick="window.location='{{ url_for('pacientes.detalle', paciente_id=p.id) }}'" class="clickable">
+        <td>{{ p.nombre }}</td>
+        <td>{{ p.no_expediente or '—' }}</td>
+        <td>{{ p.edad if p.edad is not none else '—' }}</td>
+        <td>{{ p.telefono or '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No se encontraron pacientes.</p>
+  {% endif %}
+</div>
+{% endblock %}

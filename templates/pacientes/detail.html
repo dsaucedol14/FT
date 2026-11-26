@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ paciente.nombre }}{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="detail-header">
+    <h1>{{ paciente.nombre }}</h1>
+    <a class="btn-link" href="{{ url_for('pacientes.editar', paciente_id=paciente.id) }}">Editar datos generales</a>
+  </div>
+  <div class="grid grid-info">
+    <div><strong>Expediente:</strong> {{ paciente.no_expediente or '—' }}</div>
+    <div><strong>Edad:</strong> {{ paciente.edad if paciente.edad is not none else '—' }}</div>
+    <div><strong>Sexo:</strong> {{ paciente.sexo or '—' }}</div>
+    <div><strong>Teléfono:</strong> {{ paciente.telefono or '—' }}</div>
+    <div><strong>Email:</strong> {{ paciente.email or '—' }}</div>
+    <div><strong>Médico tratante:</strong> {{ paciente.medico_tratante or '—' }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Documentos</h2>
+  <div class="acciones">
+    <a class="btn-link" target="_blank" href="{{ url_for('pdf.consentimiento', paciente_id=paciente.id) }}">Generar consentimiento informado (PDF)</a>
+    <a class="btn-link" target="_blank" href="{{ url_for('pdf.bitacora', paciente_id=paciente.id) }}">Generar bitácora de asistencia (PDF)</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="detail-header">
+    <h2>Historias clínicas</h2>
+    <a class="btn-link" href="{{ url_for('historia_clinica.nueva', paciente_id=paciente.id) }}">+ Nueva valoración</a>
+  </div>
+  {% if paciente.historias_clinicas %}
+  <table class="tabla">
+    <thead><tr><th>Fecha</th><th>Motivo de consulta</th><th>Diagnóstico</th><th></th></tr></thead>
+    <tbody>
+    {% for h in paciente.historias_clinicas %}
+      <tr>
+        <td>{{ h.fecha.strftime('%d/%m/%Y') if h.fecha else '—' }}</td>
+        <td>{{ (h.motivo_consulta or '—')|truncate(60) }}</td>
+        <td>{{ (h.diagnostico or '—')|truncate(60) }}</td>
+        <td>
+          <a href="{{ url_for('historia_clinica.editar', historia_id=h.id) }}">Editar</a>
+          · <a target="_blank" href="{{ url_for('pdf.historia_clinica', historia_id=h.id) }}">PDF</a>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>Aún no hay valoraciones registradas.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="detail-header">
+    <h2>Notas de evolución</h2>
+    <a class="btn-link" href="{{ url_for('notas_evolucion.nueva', paciente_id=paciente.id) }}">+ Nueva nota</a>
+  </div>
+  {% if paciente.notas_evolucion %}
+  <table class="tabla">
+    <thead><tr><th>Sesión</th><th>Fecha</th><th>Dolor (0-10)</th><th>Notas</th></tr></thead>
+    <tbody>
+    {% for n in paciente.notas_evolucion %}
+      <tr>
+        <td>{{ n.numero_sesion }}</td>
+        <td>{{ n.fecha.strftime('%d/%m/%Y') if n.fecha else '—' }}</td>
+        <td>{{ n.escala_dolor }}</td>
+        <td>{{ (n.texto_evolucion or '—')|truncate(80) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>Aún no hay notas de evolución.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="detail-header">
+    <h2>Citas</h2>
+    <a class="btn-link" href="{{ url_for('citas.nueva', paciente_id=paciente.id) }}">+ Agendar cita</a>
+  </div>
+  {% if paciente.citas %}
+  <table class="tabla">
+    <thead><tr><th>Fecha</th><th>Hora</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    {% for c in paciente.citas %}
+      <tr>
+        <td>{{ c.fecha.strftime('%d/%m/%Y') }}</td>
+        <td>{{ c.hora.strftime('%H:%M') }}</td>
+        <td>{{ c.estado.replace('_', ' ')|title }}</td>
+        <td><a href="{{ url_for('citas.editar', cita_id=c.id) }}">Editar</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>Aún no hay citas registradas.</p>
+  {% endif %}
+</div>
+
+{% endblock %}

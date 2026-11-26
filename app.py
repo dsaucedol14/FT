@@ -1,0 +1,68 @@
+import os
+import webbrowser
+from threading import Timer
+
+from flask import Flask
+from werkzeug.security import generate_password_hash
+
+from config import Config, INSTANCE_DIR
+from extensions import db, login_manager
+from models import ENFERMEDADES_FIELDS, Usuario
+
+DEFAULT_USERNAME = "sandra"
+DEFAULT_PASSWORD = "fisio2026"
+
+
+def create_app():
+    os.makedirs(INSTANCE_DIR, exist_ok=True)
+
+    app = Flask(__name__)
+    app.config.from_object(Config)
+
+    db.init_app(app)
+    login_manager.init_app(app)
+    app.jinja_env.globals["ENFERMEDADES_FIELDS"] = ENFERMEDADES_FIELDS
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        return db.session.get(Usuario, int(user_id))
+
+    from routes.auth import auth_bp
+    from routes.pacientes import pacientes_bp
+    from routes.historia_clinica import historia_bp
+    from routes.notas_evolucion import notas_bp
+    from routes.citas import citas_bp
+    from routes.pdf import pdf_bp
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(pacientes_bp)
+    app.register_blueprint(historia_bp)
+    app.register_blueprint(notas_bp)
+    app.register_blueprint(citas_bp)
+    app.register_blueprint(pdf_bp)
+
+    with app.app_context():
+        db.create_all()
+        if not db.session.query(Usuario).first():
+            admin = Usuario(
+                username=DEFAULT_USERNAME,
+                password_hash=generate_password_hash(DEFAULT_PASSWORD, method="pbkdf2:sha256"),
+            )
+            db.session.add(admin)
+            db.session.commit()
+            print(
+                f"Usuario creado -> usuario: {DEFAULT_USERNAME}  contraseña: {DEFAULT_PASSWORD}"
+                "  (cámbiala desde 'Cambiar contraseña' al entrar)"
+            )
+
+    return app
+
+
+app = create_app()
+
+
+if __name__ == "__main__":
+    port = 5050
+    if os.environ.get("FT_NO_BROWSER") != "1":
+        Timer(1.2, lambda: webbrowser.open(f"http://127.0.0.1:{port}")).start()
+    app.run(debug=False, port=port)

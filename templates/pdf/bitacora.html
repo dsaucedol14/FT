@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: letter; margin: 2cm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; color: #111; }
+  h1 { text-align: center; font-size: 14pt; margin-bottom: 14px; }
+  .encabezado { text-align: center; font-size: 8.5pt; color: #444; margin-bottom: 14px; }
+  table.ficha { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+  table.ficha td { border: 1px solid #999; padding: 4px 8px; }
+  table.ficha td:first-child { font-weight: bold; width: 22%; }
+  table.bitacora { width: 100%; border-collapse: collapse; }
+  table.bitacora th, table.bitacora td { border: 1px solid #999; padding: 6px; font-size: 9.5pt; }
+  table.bitacora td.firma { width: 32%; }
+</style>
+</head>
+<body>
+  <div class="encabezado">
+    {{ clinica_terapeuta }} &middot; Cédula profesional {{ clinica_cedula }}<br>
+    Certificación Kinesiotape {{ clinica_cert_kinesiotape }} &middot; Técnicas de Osteopatía en Extremidades {{ clinica_cert_osteopatia }}
+  </div>
+  <h1>BITÁCORA DE ASISTENCIA</h1>
+
+  <table class="ficha">
+    <tr><td>Nombre</td><td>{{ paciente.nombre }}</td><td>Edad</td><td>{{ paciente.edad if paciente.edad is not none else '—' }}</td></tr>
+    <tr><td>Médico tratante</td><td colspan="3">{{ paciente.medico_tratante or '—' }}</td></tr>
+    <tr><td>Diagnóstico</td><td colspan="3">{{ paciente.diagnostico_bitacora or '—' }}</td></tr>
+    <tr><td>RFC</td><td>{{ paciente.rfc or '—' }}</td><td>Teléfono</td><td>{{ paciente.telefono or '—' }}</td></tr>
+  </table>
+
+  <table class="bitacora">
+    <thead><tr><th>No.</th><th>Fecha</th><th>Concepto</th><th class="firma">Firma del paciente</th></tr></thead>
+    <tbody>
+    {% for c in citas %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ c.fecha.strftime('%d/%m/%Y') }}</td>
+        <td>Sesión de fisioterapia{{ ' - ' + c.notas if c.notas else '' }}</td>
+        <td class="firma">&nbsp;</td>
+      </tr>
+    {% endfor %}
+    {% for _ in range(14 - citas|length) if citas|length < 14 %}
+      <tr><td>{{ citas|length + loop.index }}</td><td>&nbsp;</td><td>&nbsp;</td><td class="firma">&nbsp;</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>

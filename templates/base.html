@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ config.CLINICA_NOMBRE }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  {% if current_user.is_authenticated %}
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('pacientes.dashboard') }}">{{ config.CLINICA_NOMBRE }}</a>
+    <nav>
+      <a href="{{ url_for('pacientes.dashboard') }}">Inicio</a>
+      <a href="{{ url_for('pacientes.listar') }}">Pacientes</a>
+      <a href="{{ url_for('citas.agenda') }}">Agenda</a>
+      <a href="{{ url_for('auth.cambiar_password') }}">Contraseña</a>
+      <a href="{{ url_for('auth.logout') }}">Salir</a>
+    </nav>
+  </header>
+  {% endif %}
+
+  <main class="container">
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+      {% if mensajes %}
+        <ul class="flashes">
+        {% for categoria, mensaje in mensajes %}
+          <li class="flash {{ categoria }}">{{ mensaje }}</li>
+        {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

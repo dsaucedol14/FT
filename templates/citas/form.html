@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if cita else 'Agendar' }} cita{% endblock %}
+{% block content %}
+<div class="card card-narrow">
+  <h1>{{ 'Editar cita' if cita else 'Agendar cita' }} — {{ paciente.nombre }}</h1>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="field">{{ form.fecha.label }} {{ form.fecha() }}</div>
+    <div class="field">{{ form.hora.label }} {{ form.hora() }}</div>
+    <div class="field">{{ form.duracion_min.label }} {{ form.duracion_min() }}</div>
+    <div class="field">{{ form.estado.label }} {{ form.estado() }}</div>
+    <div class="field field-wide">{{ form.notas.label }} {{ form.notas(rows=3) }}</div>
+    <button type="submit">Guardar</button>
+    <a class="btn-link" href="{{ url_for('pacientes.detalle', paciente_id=paciente.id) }}">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

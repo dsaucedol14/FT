@@ -1,9 +1,10 @@
 from datetime import date
 
-from flask import Blueprint, flash, redirect, render_template, url_for
+from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import login_required
 from sqlalchemy import func
 
+import archivos
 from extensions import db
 from forms import NotaEvolucionForm
 from models import NotaEvolucion, Paciente
@@ -26,6 +27,13 @@ def nueva(paciente_id):
         form.populate_obj(nota)
         nota.escala_dolor = int(form.escala_dolor.data)
         db.session.add(nota)
+        db.session.flush()
+        guardados, errores = archivos.guardar_varios(
+            request.files.getlist("fotos"), paciente, "foto", nota=nota
+        )
+        db.session.add_all(guardados)
+        for e in errores:
+            flash(e, "error")
         db.session.commit()
         flash(f"Nota de la sesión {nota.numero_sesion} guardada.", "success")
         return redirect(url_for("pacientes.detalle", paciente_id=paciente.id, _anchor="evolucion"))

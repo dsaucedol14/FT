@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import campo, icono with context %}
+{% from "_macros.html" import campo, icono, galeria, selector_fotos with context %}
 {% block title %}Valoración · {{ paciente.nombre }}{% endblock %}
 {% block content %}
 <div class="encabezado">
@@ -17,7 +17,7 @@
 <ul class="avisos"><li class="aviso aviso-error">Revisa los campos marcados en rojo.</li></ul>
 {% endif %}
 
-<form method="post" novalidate class="tarjeta">
+<form method="post" novalidate class="tarjeta" enctype="multipart/form-data">
   {{ form.hidden_tag() }}
 
   <section class="form-seccion">
@@ -54,6 +54,13 @@
       {{ campo(form.tratamiento, 'campo-ancho', rows=4, placeholder='Técnicas, frecuencia, número de sesiones, ejercicios en casa…') }}
       {{ campo(form.observaciones, 'campo-ancho', rows=2) }}
     </div>
+  </section>
+
+  <section class="form-seccion">
+    <h2>Fotos clínicas</h2>
+    <p class="ayuda" style="margin:-6px 0 12px">Postura, zona afectada, edema, cicatrices… Solo para el expediente; se guardan en esta computadora.</p>
+    {% if historia %}{{ galeria(historia.fotos, request.path, dentro_de_form=True) }}{% endif %}
+    <div style="margin-top:12px">{{ selector_fotos() }}</div>
   </section>
 
   <div class="form-pie">

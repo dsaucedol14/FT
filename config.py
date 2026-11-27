@@ -25,6 +25,9 @@ class Config:
     REMEMBER_COOKIE_HTTPONLY = True
     SQLALCHEMY_DATABASE_URI = os.environ.get("FT_DATABASE_URL") or "sqlite:///" + os.path.join(INSTANCE_DIR, "ft.db")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # Fotos y estudios: fuera de static/, solo se sirven con sesión iniciada
+    ARCHIVOS_DIR = os.environ.get("FT_ARCHIVOS_DIR") or os.path.join(INSTANCE_DIR, "archivos")
+    MAX_CONTENT_LENGTH = 80 * 1024 * 1024  # por envío (varias fotos o un estudio grande)
 
     # Datos de la clínica, usados en encabezados de pantallas y PDFs
     CLINICA_NOMBRE = "Consultorio de Rehabilitación - Sandra Cruz Hernández"

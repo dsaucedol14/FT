@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icono, estado, dolor, cambiar_estado, vacio with context %}
+{% from "_macros.html" import icono, estado, dolor, cambiar_estado, vacio, galeria, subir_fotos with context %}
 {% block title %}{{ paciente.nombre }}{% endblock %}
 {% block content %}
 {% set heredo = paciente.antecedente_por_tipo('heredofamiliar') %}
 {% set personal = paciente.antecedente_por_tipo('personal') %}
 {% set no_pat = paciente.antecedente_no_patologico %}
 {% set citas_activas = paciente.citas|rejectattr('estado', 'equalto', 'cancelada')|list %}
+{% set estudios = paciente.estudios %}
 
 <div class="miga"><a href="{{ url_for('pacientes.listar') }}">Pacientes</a> / {{ paciente.nombre }}</div>
 
@@ -34,6 +35,7 @@
   <button class="pestana" role="tab" data-panel="resumen">Resumen</button>
   <button class="pestana" role="tab" data-panel="valoraciones">Valoraciones <span class="contador">{{ paciente.historias_clinicas|length }}</span></button>
   <button class="pestana" role="tab" data-panel="evolucion">Evolución <span class="contador">{{ paciente.notas_evolucion|length }}</span></button>
+  <button class="pestana" role="tab" data-panel="estudios">Estudios <span class="contador">{{ estudios|length }}</span></button>
   <button class="pestana" role="tab" data-panel="citas">Citas <span class="contador">{{ citas_activas|length }}</span></button>
   <button class="pestana" role="tab" data-panel="documentos">Documentos</button>
 </div>
@@ -93,14 +95,16 @@
     {% if paciente.historias_clinicas %}
     <ul class="lista">
       {% for h in paciente.historias_clinicas %}
-      <li class="lista-item">
+      <li class="lista-item" style="align-items:flex-start">
         <div class="documento-icono">{{ icono('portapapeles') }}</div>
         <div class="crece">
           <span class="titulo">{{ h.diagnostico or 'Valoración sin diagnóstico' }}</span>
           <div class="meta">{{ h.fecha|fecha_larga }}</div>
           {% if h.motivo_consulta %}<p class="valoracion-resumen">Motivo: {{ h.motivo_consulta }}</p>{% endif %}
+          {{ galeria(h.fotos, url_for('pacientes.detalle', paciente_id=paciente.id) ~ '#valoraciones') }}
         </div>
         <div class="acciones">
+          {{ subir_fotos(url_for('archivos.fotos_historia', historia_id=h.id)) }}
           <a class="boton boton-secundario boton-chico" href="{{ url_for('historia_clinica.editar', historia_id=h.id) }}">{{ icono('editar', 'icono-chico') }} Editar</a>
           <a class="boton boton-secundario boton-chico" target="_blank" href="{{ url_for('pdf.historia_clinica', historia_id=h.id) }}">{{ icono('imprimir', 'icono-chico') }} PDF</a>
         </div>
@@ -140,12 +144,70 @@
           <span>Dolor {{ dolor(n.escala_dolor) }}</span>
         </div>
         <p>{{ n.texto_evolucion }}</p>
+        <div class="nota-pie">
+          {{ galeria(n.fotos, url_for('pacientes.detalle', paciente_id=paciente.id) ~ '#evolucion') }}
+          {{ subir_fotos(url_for('archivos.fotos_nota', nota_id=n.id), 'Agregar fotos' if not n.fotos else 'Más fotos') }}
+        </div>
       </article>
       {% endfor %}
     {% else %}
       {% call vacio('pulso', 'Aún no hay sesiones registradas.') %}
         <a class="boton" href="{{ url_for('notas_evolucion.nueva', paciente_id=paciente.id) }}">{{ icono('mas') }} Registrar la primera sesión</a>
       {% endcall %}
+    {% endif %}
+  </section>
+</div>
+
+{# ---------- Estudios externos ---------- #}
+<div class="panel" id="panel-estudios" role="tabpanel" hidden>
+  <section class="tarjeta">
+    <div class="tarjeta-cabeza"><h2>Estudios externos</h2></div>
+    <form class="estudios-subir" method="post" enctype="multipart/form-data" action="{{ url_for('archivos.subir_estudios', paciente_id=paciente.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="campo campo-archivo">
+        <label for="estudios-archivo">Archivo(s)<span class="req" aria-hidden="true">*</span></label>
+        <input id="estudios-archivo" type="file" name="estudios" accept="{{ ACEPTA_ESTUDIOS }}" multiple required>
+        <span class="ayuda">PDF o imágenes (radiografía, resonancia, ultrasonido, laboratorio, receta, interpretación del médico…). Varias páginas = varios archivos.</span>
+      </div>
+      <div class="campo">
+        <label for="estudios-desc">¿Qué estudio es?</label>
+        <input id="estudios-desc" type="text" name="descripcion" maxlength="255" placeholder="Ej. Resonancia magnética rodilla derecha">
+      </div>
+      <div class="campo">
+        <label for="estudios-fecha">Fecha del estudio</label>
+        <input id="estudios-fecha" type="date" name="fecha_estudio">
+      </div>
+      <button type="submit" class="boton">{{ icono('subir') }} Subir estudio</button>
+    </form>
+
+    {% if estudios %}
+    <ul class="lista">
+      {% for e in estudios %}
+      <li class="lista-item estudio">
+        {% if e.con_miniatura %}
+          <div class="galeria" style="margin:0;display:block"><a href="{{ url_for('archivos.ver', archivo_id=e.id) }}" data-lightbox title="{{ e.descripcion or e.nombre_original }}"><img class="estudio-mini" src="{{ url_for('archivos.miniatura', archivo_id=e.id) }}" alt="" loading="lazy"></a></div>
+        {% else %}
+          <a class="estudio-pdf" href="{{ url_for('archivos.ver', archivo_id=e.id) }}" target="_blank" aria-label="Abrir PDF">PDF</a>
+        {% endif %}
+        <div class="crece">
+          <a class="titulo" href="{{ url_for('archivos.ver', archivo_id=e.id) }}" target="_blank">{{ e.descripcion or e.nombre_original }}</a>
+          <div class="meta">
+            {% if e.fecha_estudio %}Estudio del {{ e.fecha_estudio|fecha_larga }} · {% endif %}{% if e.descripcion %}{{ e.nombre_original }} · {% endif %}{{ e.tamano|tamano }} · subido {{ e.subido_en|fecha_corta }}
+          </div>
+        </div>
+        <div class="acciones">
+          <a class="boton boton-secundario boton-chico" href="{{ url_for('archivos.ver', archivo_id=e.id, descargar=1) }}">{{ icono('descargar', 'icono-chico') }} Descargar</a>
+          <form method="post" action="{{ url_for('archivos.eliminar', archivo_id=e.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ url_for('pacientes.detalle', paciente_id=paciente.id) }}#estudios">
+            <button type="submit" class="boton boton-fantasma boton-chico" data-confirmar="¿Eliminar «{{ e.descripcion or e.nombre_original }}»? No se puede deshacer." aria-label="Eliminar estudio">{{ icono('basura', 'icono-chico') }}</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      {% call vacio('estudio', 'Aún no hay estudios. Sube radiografías, resonancias, laboratorios o la referencia del médico.') %}{% endcall %}
     {% endif %}
   </section>
 </div>
@@ -238,6 +300,7 @@
       });
     });
     mostrar(location.hash.slice(1));
+    window.addEventListener('hashchange', function () { mostrar(location.hash.slice(1)); });
   })();
 </script>
 {% endblock %}

@@ -35,3 +35,52 @@
   {{ caller() if caller }}
 </div>
 {%- endmacro %}
+
+{# Miniaturas de fotos clínicas. dentro_de_form=True cuando la galería vive dentro de otro <form>
+   (los botones de borrar usan formaction para no anidar formularios). #}
+{% macro galeria(fotos, siguiente, dentro_de_form=False) -%}
+{% if fotos %}
+<div class="galeria">
+  {% for f in fotos %}
+  <figure class="foto">
+    <a href="{{ url_for('archivos.ver', archivo_id=f.id) }}" target="_blank" data-lightbox title="{{ f.nombre_original }} · {{ f.subido_en|fecha_corta }}">
+      <img src="{{ url_for('archivos.miniatura', archivo_id=f.id) }}" alt="Foto clínica {{ loop.index }}" loading="lazy">
+    </a>
+    {% if dentro_de_form %}
+    <button type="submit" class="foto-borrar" formaction="{{ url_for('archivos.eliminar', archivo_id=f.id) }}" formmethod="post" formnovalidate
+            name="next" value="{{ siguiente }}" data-confirmar="¿Eliminar esta foto? No se puede deshacer." aria-label="Eliminar foto">{{ icono('basura', 'icono-chico') }}</button>
+    {% else %}
+    <form method="post" action="{{ url_for('archivos.eliminar', archivo_id=f.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ siguiente }}">
+      <button type="submit" class="foto-borrar" data-confirmar="¿Eliminar esta foto? No se puede deshacer." aria-label="Eliminar foto">{{ icono('basura', 'icono-chico') }}</button>
+    </form>
+    {% endif %}
+  </figure>
+  {% endfor %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{# Campo de fotos dentro de un formulario grande (multipart), con vista previa. #}
+{% macro selector_fotos(nombre='fotos', texto='Agregar fotos') -%}
+<div class="selector-fotos" data-selector-fotos>
+  <label class="boton boton-secundario">
+    {{ icono('camara') }} {{ texto }}
+    <input type="file" name="{{ nombre }}" accept="{{ ACEPTA_FOTOS }}" multiple hidden>
+  </label>
+  <span class="ayuda">JPG, PNG o HEIC del celular. Puedes elegir varias.</span>
+  <div class="galeria galeria-previa"></div>
+</div>
+{%- endmacro %}
+
+{# Botón compacto que sube fotos en cuanto se eligen. #}
+{% macro subir_fotos(accion, texto='Fotos') -%}
+<form method="post" enctype="multipart/form-data" action="{{ accion }}" class="subir-rapido">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="boton boton-secundario boton-chico">
+    {{ icono('camara', 'icono-chico') }} {{ texto }}
+    <input type="file" name="fotos" accept="{{ ACEPTA_FOTOS }}" multiple hidden onchange="this.form.classList.add('enviando'); this.form.submit()">
+  </label>
+</form>
+{%- endmacro %}

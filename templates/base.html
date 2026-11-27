@@ -26,6 +26,12 @@
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-telefono" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M3 8.5a2 2 0 0 1 2-2h2.5L9 4h6l1.5 2.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-basura" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-descargar" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-estudio" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15l3-3.5 2.5 2.5L15 11l2 4"/><circle cx="8.5" cy="8.5" r="1.3"/></symbol>
+  <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-imprimir" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
 </svg>
 
@@ -78,6 +84,61 @@
       b.setAttribute('aria-expanded', abierto);
     });
   })();
+</script>
+<dialog id="visor" class="visor" aria-label="Foto">
+  <img alt="">
+  <button type="button" class="visor-cerrar" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"></use></svg></button>
+  <button type="button" class="visor-nav visor-ant" aria-label="Anterior"><svg class="icono" aria-hidden="true"><use href="#i-izquierda"></use></svg></button>
+  <button type="button" class="visor-nav visor-sig" aria-label="Siguiente"><svg class="icono" aria-hidden="true"><use href="#i-derecha"></use></svg></button>
+  <p class="visor-pie"></p>
+</dialog>
+<script>
+  (function () {
+    var visor = document.getElementById('visor');
+    if (!visor || !visor.showModal) return;
+    var img = visor.querySelector('img'), pie = visor.querySelector('.visor-pie'), grupo = [], i = 0;
+    function mostrar(n) {
+      i = (n + grupo.length) % grupo.length;
+      img.src = grupo[i].href; pie.textContent = grupo[i].title + '  ·  ' + (i + 1) + ' de ' + grupo.length;
+      visor.querySelectorAll('.visor-nav').forEach(function (b) { b.hidden = grupo.length < 2; });
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-lightbox]');
+      if (!a) return;
+      e.preventDefault();
+      grupo = Array.prototype.slice.call(a.closest('.galeria').querySelectorAll('a[data-lightbox]'));
+      mostrar(grupo.indexOf(a)); visor.showModal();
+    });
+    visor.querySelector('.visor-cerrar').onclick = function () { visor.close(); };
+    visor.querySelector('.visor-ant').onclick = function () { mostrar(i - 1); };
+    visor.querySelector('.visor-sig').onclick = function () { mostrar(i + 1); };
+    visor.addEventListener('click', function (e) { if (e.target === visor) visor.close(); });
+    visor.addEventListener('close', function () { img.removeAttribute('src'); });
+    document.addEventListener('keydown', function (e) {
+      if (!visor.open || grupo.length < 2) return;
+      if (e.key === 'ArrowLeft') mostrar(i - 1);
+      if (e.key === 'ArrowRight') mostrar(i + 1);
+    });
+  })();
+  document.querySelectorAll('[data-selector-fotos]').forEach(function (caja) {
+    var input = caja.querySelector('input[type=file]'), previa = caja.querySelector('.galeria-previa');
+    input.addEventListener('change', function () {
+      previa.innerHTML = '';
+      Array.prototype.forEach.call(input.files, function (f) {
+        var fig = document.createElement('figure'); fig.className = 'foto';
+        if (/^image\/(jpeg|png|webp|gif)$/.test(f.type)) {
+          var im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = f.name; fig.appendChild(im);
+        } else {
+          fig.classList.add('foto-sin-previa'); fig.textContent = f.name;
+        }
+        previa.appendChild(fig);
+      });
+    });
+  });
+  document.addEventListener('submit', function (e) {
+    if (e.defaultPrevented) return;
+    if (e.target.enctype === 'multipart/form-data' && e.target.querySelector('input[type=file]')) e.target.classList.add('enviando');
+  });
 </script>
 {% block scripts %}{% endblock %}
 </body>

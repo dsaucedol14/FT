@@ -1,13 +1,23 @@
 from datetime import date
 
-from flask import Blueprint, flash, redirect, render_template, url_for
+from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import login_required
 
+import archivos
 from extensions import db
 from forms import HistoriaClinicaForm
 from models import HistoriaClinica, Paciente
 
 historia_bp = Blueprint("historia_clinica", __name__)
+
+
+def _guardar_fotos(historia):
+    guardados, errores = archivos.guardar_varios(
+        request.files.getlist("fotos"), historia.paciente, "foto", historia=historia
+    )
+    db.session.add_all(guardados)
+    for e in errores:
+        flash(e, "error")
 
 
 @historia_bp.route("/pacientes/<int:paciente_id>/historia/nueva", methods=["GET", "POST"])
@@ -20,6 +30,8 @@ def nueva(paciente_id):
         historia = HistoriaClinica(paciente=paciente)
         form.populate_obj(historia)
         db.session.add(historia)
+        db.session.flush()
+        _guardar_fotos(historia)
         db.session.commit()
         flash("Valoración guardada.", "success")
         return redirect(url_for("pacientes.detalle", paciente_id=paciente.id, _anchor="valoraciones"))
@@ -35,6 +47,7 @@ def editar(historia_id):
 
     if form.validate_on_submit():
         form.populate_obj(historia)
+        _guardar_fotos(historia)
         db.session.commit()
         flash("Valoración actualizada.", "success")
         return redirect(url_for("pacientes.detalle", paciente_id=historia.paciente_id, _anchor="valoraciones"))

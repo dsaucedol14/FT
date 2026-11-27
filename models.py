@@ -92,6 +92,15 @@ class Paciente(db.Model):
         cascade="all, delete-orphan",
         order_by="desc(Consentimiento.fecha)",
     )
+    archivos = db.relationship("Archivo", backref="paciente", cascade="all, delete-orphan")
+
+    @property
+    def estudios(self):
+        return sorted(
+            (a for a in self.archivos if a.categoria == "estudio"),
+            key=lambda a: (a.fecha_estudio or a.subido_en.date(), a.subido_en),
+            reverse=True,
+        )
 
     @property
     def edad(self):
@@ -157,6 +166,8 @@ class HistoriaClinica(db.Model):
     observaciones = db.Column(db.Text)
     tratamiento = db.Column(db.Text)
 
+    fotos = db.relationship("Archivo", order_by="Archivo.subido_en", foreign_keys="Archivo.historia_id")
+
 
 class NotaEvolucion(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -165,6 +176,8 @@ class NotaEvolucion(db.Model):
     fecha = db.Column(db.Date, default=date.today)
     escala_dolor = db.Column(db.Integer)
     texto_evolucion = db.Column(db.Text)
+
+    fotos = db.relationship("Archivo", order_by="Archivo.subido_en", foreign_keys="Archivo.nota_id")
 
 
 class Cita(db.Model):
@@ -182,3 +195,32 @@ class Consentimiento(db.Model):
     paciente_id = db.Column(db.Integer, db.ForeignKey("paciente.id"), nullable=False)
     fecha = db.Column(db.Date, default=date.today)
     acepta_fotos_video = db.Column(db.Boolean, default=False)
+
+
+class Archivo(db.Model):
+    """Foto clínica (ligada a una valoración o sesión) o estudio externo del paciente.
+
+    El archivo vive en instance/archivos/<paciente_id>/ y solo se sirve con sesión iniciada.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    paciente_id = db.Column(db.Integer, db.ForeignKey("paciente.id"), nullable=False, index=True)
+    historia_id = db.Column(db.Integer, db.ForeignKey("historia_clinica.id"), index=True)
+    nota_id = db.Column(db.Integer, db.ForeignKey("nota_evolucion.id"), index=True)
+    categoria = db.Column(db.String(10), nullable=False)  # foto | estudio
+    nombre_original = db.Column(db.String(255))
+    nombre_guardado = db.Column(db.String(64), nullable=False, unique=True)
+    mime = db.Column(db.String(50), nullable=False)
+    tamano = db.Column(db.Integer)
+    con_miniatura = db.Column(db.Boolean, default=False)
+    descripcion = db.Column(db.String(255))
+    fecha_estudio = db.Column(db.Date)
+    subido_en = db.Column(db.DateTime, default=datetime.now)
+
+    @property
+    def es_imagen(self):
+        return self.mime.startswith("image/")
+
+    @property
+    def nombre_miniatura(self):
+        return self.nombre_guardado.rsplit(".", 1)[0] + "_min.jpg"

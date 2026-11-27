@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import campo, icono, dolor with context %}
+{% from "_macros.html" import campo, icono, dolor, selector_fotos with context %}
 {% block title %}Registrar sesión · {{ paciente.nombre }}{% endblock %}
 {% block content %}
 <div class="encabezado">
@@ -16,7 +16,7 @@
   </div>
 </div>
 
-<form method="post" novalidate class="tarjeta" style="max-width:760px">
+<form method="post" novalidate class="tarjeta" style="max-width:760px" enctype="multipart/form-data">
   {{ form.hidden_tag() }}
   <div class="campos campos-2">
     {{ campo(form.numero_sesion, min=1) }}
@@ -36,6 +36,10 @@
     </fieldset>
 
     {{ campo(form.texto_evolucion, 'campo-ancho', rows=6, placeholder='Qué se trabajó, cómo respondió, indicaciones para casa…') }}
+    <div class="campo campo-ancho">
+      <span style="font-size:13px;font-weight:600">Fotos de la sesión <span class="ayuda" style="font-weight:400">(opcional)</span></span>
+      {{ selector_fotos() }}
+    </div>
   </div>
   <div class="form-pie">
     <a class="boton boton-fantasma" href="{{ url_for('pacientes.detalle', paciente_id=paciente.id, _anchor='evolucion') }}">Cancelar</a>

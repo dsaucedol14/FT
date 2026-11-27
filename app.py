@@ -76,7 +76,10 @@ app = create_app()
 
 
 if __name__ == "__main__":
+    from waitress import serve
+
     port = 5050
     if os.environ.get("FT_NO_BROWSER") != "1":
         Timer(1.2, lambda: webbrowser.open(f"http://127.0.0.1:{port}")).start()
-    app.run(debug=False, port=port)
+    print(f"Sistema del consultorio en http://127.0.0.1:{port}")
+    serve(app, host="127.0.0.1", port=port, threads=4)
